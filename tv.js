@@ -48,12 +48,13 @@
     return n;
   }
 
+  var APP_ICON = "assets/bookvizion-icon-v1.png";
   var settingsBtn = el("button", "");
   settingsBtn.id = "tvSettingsBtn";
   settingsBtn.type = "button";
   settingsBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13.5a7.7 7.7 0 0 0 .1-1.5 7.7 7.7 0 0 0-.1-1.5l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2h-4l-.4 2.5a7.6 7.6 0 0 0-2.6 1.5l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0-.1 1.5 7.7 7.7 0 0 0 .1 1.5l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5L10 22h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6zM12 15.2A3.2 3.2 0 1 1 15.2 12 3.2 3.2 0 0 1 12 15.2z"/></svg><span>SETTINGS</span>';
   var lockup = el("div", "tv-lockup");
-  lockup.innerHTML = '<span class="tv-icon"><img src="images/favicon.png" alt=""></span><span class="tv-word">BookVizion</span>';
+  lockup.innerHTML = '<span class="tv-icon"><img src="' + APP_ICON + '" alt=""></span><span class="tv-word">BookVizion</span>';
   var caption = el("p", "");
   caption.id = "tvCaption";
   var hintShelf = el("p", "tv-hint");
@@ -259,7 +260,7 @@
   function renderList() {
     panel.innerHTML = "";
     var head = el("div", "tv-panel-head");
-    head.innerHTML = '<span class="tv-icon"><img src="images/favicon.png" alt=""></span><div><div class="tv-panel-name">BookVizion</div><div class="tv-panel-kicker">SETTINGS</div></div>';
+    head.innerHTML = '<span class="tv-icon"><img src="' + APP_ICON + '" alt=""></span><div><div class="tv-panel-name">BookVizion</div><div class="tv-panel-kicker">SETTINGS</div></div>';
     panel.appendChild(head);
     var back = el("button", "tv-btn tv-back" + (panelIndex < 0 ? " tv-focus" : ""), "\u2190  Back to Bookshelf");
     back.type = "button";
@@ -467,6 +468,40 @@
     window.__bvChromeTimer = setTimeout(function () { root.classList.remove("tv-chrome"); }, 4000);
   }
 
+  function backOneLevel() {
+    if (mode === "exit") {
+      root.classList.remove("tv-exit");
+      mode = "panel";
+      return;
+    }
+    if (mode === "panel" && panelView === "picks") {
+      panelView = "list";
+      renderList();
+      return;
+    }
+    if (mode === "panel") closePanel();
+  }
+
+  // The wrapper asks __bvAct("back") and finishes the app when the shelf
+  // is open. Answer first while a panel level is up, so Back closes that
+  // level and the activity stays.
+  var bvActImpl = window.__bvAct;
+  try {
+    Object.defineProperty(window, "__bvAct", {
+      configurable: true,
+      get: function () { return bvActImpl; },
+      set: function (fn) {
+        bvActImpl = function (act) {
+          if (act === "back" && (mode === "panel" || mode === "exit")) {
+            backOneLevel();
+            return "panel";
+          }
+          return typeof fn === "function" ? fn(act) : "noop";
+        };
+      }
+    });
+  } catch (err) {}
+
   function isMenuKey(e) {
     return e.key === "ContextMenu" || e.keyCode === 82 || e.key === "F1";
   }
@@ -488,7 +523,7 @@
     if (mode === "exit") {
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") { exitIndex = exitIndex ? 0 : 1; paintExit(); }
       else if (e.key === "Enter") { if (exitIndex === 0) doExit(); else { root.classList.remove("tv-exit"); mode = "panel"; } }
-      else if (isBackKey(e)) { root.classList.remove("tv-exit"); mode = "panel"; }
+      else if (isBackKey(e)) { backOneLevel(); }
       else return;
       e.preventDefault();
       e.stopPropagation();
@@ -504,7 +539,7 @@
         if (e.key === "ArrowLeft") pickIndex = Math.max(0, pickIndex - 1);
         else if (e.key === "ArrowRight") pickIndex = Math.min(2, pickIndex + 1);
         else if (e.key === "Enter") choosePlate(["cozy", "empty", "filled"][pickIndex]);
-        else if (isBackKey(e)) { panelView = "list"; renderList(); }
+        else if (isBackKey(e)) { backOneLevel(); }
         else return;
         if (panelView === "picks") renderList();
         e.preventDefault();
@@ -524,7 +559,7 @@
         else if (e.key === "Enter" && rows[panelIndex] && rows[panelIndex].kind === "toggle") changeRow(rows[panelIndex], 1);
         else if (e.key === "ArrowRight") changeRow(rows[panelIndex], 1);
         else return;
-      } else if (isBackKey(e)) { closePanel(); }
+      } else if (isBackKey(e)) { backOneLevel(); }
       else return;
       renderList();
       e.preventDefault();
