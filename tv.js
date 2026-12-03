@@ -35,10 +35,13 @@
   if (pref.dim < 0) pref.dim = 0;
   if (pref.dim > 80) pref.dim = 80;
 
+  var PLATE_KEYS = ["cozy", "empty", "filled", "wooden", "storybook"];
   var PLATES = {
     cozy: { label: "Cozy Library", url: "assets/backdrops/bookvizion-wallpaper-cozy-library.jpg" },
     empty: { label: "Empty alcove", url: "assets/backdrops/bookvizion-backdrop-empty-alcove.webp" },
-    filled: { label: "Filled library", url: "assets/backdrops/bookvizion-backdrop-filled-library.webp" }
+    filled: { label: "Filled library", url: "assets/backdrops/bookvizion-backdrop-filled-library.webp" },
+    wooden: { label: "Wooden Shelves", url: "assets/backdrops/bookvizion-wallpaper-v2.jpg" },
+    storybook: { label: "Storybook Shelves", url: "assets/backdrops/bookvizion-wallpaper-v3.jpg" }
   };
 
   function el(tag, cls, text) {
@@ -48,7 +51,7 @@
     return n;
   }
 
-  var APP_ICON = "assets/bookvizion-icon-v1.png";
+  var APP_ICON = "assets/bookvizion-icon-v2-charcoal.png";
   var settingsBtn = el("button", "");
   settingsBtn.id = "tvSettingsBtn";
   settingsBtn.type = "button";
@@ -272,7 +275,7 @@
     var focusables = [back];
     if (panelView === "picks") {
       var picks = el("div", "tv-picks");
-      var keys = ["cozy", "empty", "filled"];
+      var keys = PLATE_KEYS;
       keys.forEach(function (k, i) {
         var b = el("button", "tv-pick" + (i === pickIndex ? " tv-focus" : ""));
         b.type = "button";
@@ -346,7 +349,8 @@
   }
   function openPicker() {
     panelView = "picks";
-    pickIndex = pref.backdrop === "empty" ? 1 : pref.backdrop === "filled" ? 2 : 0;
+    pickIndex = PLATE_KEYS.indexOf(pref.backdrop);
+    if (pickIndex < 0) pickIndex = 0;
     renderList();
   }
   function choosePlate(k) {
@@ -537,8 +541,8 @@
       var rows = panel._rows || [];
       if (panelView === "picks") {
         if (e.key === "ArrowLeft") pickIndex = Math.max(0, pickIndex - 1);
-        else if (e.key === "ArrowRight") pickIndex = Math.min(2, pickIndex + 1);
-        else if (e.key === "Enter") choosePlate(["cozy", "empty", "filled"][pickIndex]);
+        else if (e.key === "ArrowRight") pickIndex = Math.min(PLATE_KEYS.length - 1, pickIndex + 1);
+        else if (e.key === "Enter") choosePlate(PLATE_KEYS[pickIndex]);
         else if (isBackKey(e)) { backOneLevel(); }
         else return;
         if (panelView === "picks") renderList();
