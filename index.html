@@ -661,6 +661,7 @@
   #shelf.cov-small .shelfRow{gap:10px}
   #shelf.cov-small .sbook .stit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:16px}
   .sbookOpen{display:block;width:100%;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit;text-align:center}
+  .sbookOpen.bvRemote{outline:3px solid #e8b34b;outline-offset:4px}
   /* Info is a small circular ⓘ button on the cover's bottom-right
      corner — its own tap target, separate from the cover button
      that opens the book (it is a sibling of that button inside the
@@ -14984,6 +14985,85 @@
       }
     }
 
+    window.__bvRow = window.__bvRow || 0;
+    window.__bvCol = window.__bvCol || 0;
+    window.__bvShelfSpatial = function (act) {
+      function rows() {
+        return Array.prototype.slice.call(document.querySelectorAll("#shelfRows .shelfRow"));
+      }
+      function cells(row) {
+        return Array.prototype.slice.call(row.querySelectorAll(".sbookOpen"));
+      }
+      function paint() {
+        var buttons = document.querySelectorAll("#shelfRows .sbookOpen");
+        for (var i = 0; i < buttons.length; i++) buttons[i].classList.remove("bvRemote");
+        var rs = rows();
+        if (!rs.length) return;
+        if (window.__bvRow >= rs.length) window.__bvRow = rs.length - 1;
+        if (window.__bvRow < 0) window.__bvRow = 0;
+        var cs = cells(rs[window.__bvRow]);
+        if (!cs.length) return;
+        if (window.__bvCol >= cs.length) window.__bvCol = cs.length - 1;
+        if (window.__bvCol < 0) window.__bvCol = 0;
+        var el = cs[window.__bvCol];
+        el.classList.add("bvRemote");
+        if (el.scrollIntoView) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+      var shelf = document.getElementById("shelf");
+      var shelfOpen = !!(shelf && !shelf.hidden);
+      if (act === "paint") {
+        if (shelfOpen) paint();
+        return shelfOpen ? "painted" : "closed";
+      }
+      if (!shelfOpen) {
+        if (act === "up") return "edge-up";
+        if (act === "down") return "reader";
+        if (act === "select") return "reader";
+        return "reader";
+      }
+      var rs = rows();
+      if (!rs.length) return act === "up" ? "edge-up" : "empty";
+      if (window.__bvRow >= rs.length) window.__bvRow = rs.length - 1;
+      if (act === "left" || act === "right") {
+        var cs = cells(rs[window.__bvRow]);
+        var next = window.__bvCol + (act === "right" ? 1 : -1);
+        if (next < 0 || next >= cs.length) { paint(); return "edge"; }
+        window.__bvCol = next;
+        paint();
+        return "move";
+      }
+      if (act === "up" || act === "down") {
+        var nextR = window.__bvRow + (act === "down" ? 1 : -1);
+        if (nextR < 0) { paint(); return "edge-up"; }
+        if (nextR >= rs.length) { paint(); return "edge-down"; }
+        var nextCells = cells(rs[nextR]);
+        window.__bvRow = nextR;
+        if (window.__bvCol >= nextCells.length) window.__bvCol = Math.max(0, nextCells.length - 1);
+        paint();
+        return "move";
+      }
+      if (act === "select") {
+        var openCells = cells(rs[window.__bvRow]);
+        var el = openCells[Math.min(window.__bvCol, openCells.length - 1)];
+        if (el) { el.click(); return "open"; }
+        return "no-open";
+      }
+      return "noop";
+    };
+    document.addEventListener("keydown", function (e) {
+      if (!shelfIsOpen || shelfViewMode === "3d") return;
+      if (typeof infoIsOpen !== "undefined" && infoIsOpen) return;
+      if (typeof shelfOptsOpen !== "undefined" && shelfOptsOpen) return;
+      var kt = e.target;
+      if (kt && (kt.tagName === "INPUT" || kt.tagName === "TEXTAREA" || kt.tagName === "SELECT" || kt.isContentEditable)) return;
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+      var spatialAct = e.key === "ArrowLeft" ? "left" : e.key === "ArrowRight" ? "right" : e.key === "ArrowUp" ? "up" : e.key === "ArrowDown" ? "down" : (e.key === "Enter" ? "select" : "");
+      if (!spatialAct || !window.__bvShelfSpatial) return;
+      e.preventDefault();
+      e.stopPropagation();
+      window.__bvShelfSpatial(spatialAct);
+    }, true);
+
     function buildShelf() {
       syncFilterChip();
       updateShelfAmbient();
@@ -15115,6 +15195,7 @@
         });
         shelfRowsEl.appendChild(row);
       }
+      if (window.__bvShelfSpatial) window.__bvShelfSpatial("paint");
     }
     function openShelf() {
       /* Leaving the reader for the shelf ends Arrange outright:
