@@ -9,6 +9,21 @@
 <link rel="icon" type="image/png" href="images/favicon.png">
 <link rel="apple-touch-icon" href="images/favicon.png"><title>Harlow’s Accidental Journey — 3D-Flip-BookVizon-v9</title>
 <script>
+/* TV flag. ?tv=1 forces it, ?tv=0 forces it off. A television
+   user agent or window.BookVizionTV (the wrapper) turns it on.
+   The class is the only gate. Mouse users never get it. */
+(function () {
+  var q = location.search || "";
+  var off = /(?:\?|&)tv=0(?:&|$)/.test(q);
+  var on = /(?:\?|&)tv=1(?:&|$)/.test(q);
+  var ua = navigator.userAgent || "";
+  var tv = !off && (on || window.BookVizionTV === true || /AFT|AmazonWebAppPlatform|BRAVIA|SmartTV|GoogleTV|Android TV|Fire TV/i.test(ua));
+  if (tv) document.documentElement.classList.add("bv-tv");
+})();
+</script>
+<link rel="stylesheet" href="tv.css">
+<script src="tv-pages.js"></script>
+<script>
 /* Boot view decision — made BEFORE first paint. The landing choice
    (Start view preference, with a #book= deep link winning) normally
    waits for the main script, which itself waits for the embedded
@@ -13699,7 +13714,49 @@
     function syncShelfBack() { if (shelfBackBtn) shelfBackBtn.hidden = !bookOpenedThisSession; }
     function noteBookOpened() { bookOpenedThisSession = true; syncShelfBack(); }
     syncShelfBack();
+    function bvTvEntries() {
+      var lists = window.__BV_TV_PAGES || {};
+      var covers = lists.covers || {};
+      function donor(id) {
+        var i;
+        for (i = 0; i < CATALOG.length; i++) if (CATALOG[i].id === id) return CATALOG[i];
+        return null;
+      }
+      var meta = {};
+      var rows = shelfCatalogFile && shelfCatalogFile.books ? shelfCatalogFile.books : [];
+      rows.forEach(function (row) { if (row && row.id) meta[row.id] = row; });
+      var fallback = {
+        "helping-paws": ["Harlow's Helping Paws", "in-progress"],
+        "marmalade": ["Marmalade \u2014 The Hero", "in-progress"],
+        "harlows-accidental-journey": ["Harlow's Accidental Journey", "published"],
+        "the-night-i-met-santa": ["The Night I Met Santa", "published"]
+      };
+      function one(id, textFrom) {
+        var row = meta[id] || {};
+        var fb = fallback[id] || [id, ""];
+        var src = textFrom ? donor(textFrom) : null;
+        var info = src && src.info ? src.info : { author: "", status: "", about: "" };
+        return {
+          id: id,
+          title: row.title || (src && src.title) || fb[0],
+          cover: covers[id] || row.cover || (src && src.cover) || "",
+          source: "shelf",
+          pages: (lists[id] || []).slice(),
+          text: src && src.text ? src.text : null,
+          catalogStatus: row.status || fb[1],
+          info: info,
+          aspect: (src && src.aspect) || 1
+        };
+      }
+      return [
+        one("helping-paws", null),
+        one("marmalade", null),
+        one("harlows-accidental-journey", "builtin"),
+        one("the-night-i-met-santa", "the-night-i-met-santa")
+      ];
+    }
     function shelfEntries() {
+      if (document.documentElement.classList.contains("bv-tv")) return bvTvEntries();
       var out = CATALOG.slice();
       var rows = shelfCatalogFile && Array.isArray(shelfCatalogFile.books) ? shelfCatalogFile.books : null;
       if (rows) {
@@ -13992,6 +14049,7 @@
     }
     var SHELF_STATUS_RANK = { final: 0, print: 1, review: 2, test: 3, none: 4 };
     function visibleShelfEntries() {
+      if (document.documentElement.classList.contains("bv-tv")) return shelfEntries();
       var items = orderedShelfEntries().map(function (e, i) { return { entry: e, idx: i }; });
       items = items.filter(function (it) { return !isHiddenBook(it.entry.id); });
       if (arrangeOn) return items.map(function (it) { return it.entry; });
@@ -14869,6 +14927,7 @@
       return "noop";
     };
     document.addEventListener("keydown", function (e) {
+      if (document.documentElement.classList.contains("bv-tv")) return;
       if (!shelfIsOpen || shelfViewMode === "3d") return;
       if (typeof infoIsOpen !== "undefined" && infoIsOpen) return;
       if (typeof shelfOptsOpen !== "undefined" && shelfOptsOpen) return;
@@ -14923,11 +14982,12 @@
         return;
       }
       var shelfCols = shelfCoverSize === "large" ? 2 : shelfCoverSize === "small" ? 4 : 3;
+      if (document.documentElement.classList.contains("bv-tv")) shelfCols = Math.max(entries.length, 1);
       /* Covers per row (experiment #2): a fixed count replaces the
          Cover size column count with its own floored count, and
          the cover width is re-pinned to fit that many across.
          Auto leaves both exactly as they were. */
-      if (shelfPerRow !== "auto") shelfCols = fixedRowLayout(parseInt(shelfPerRow, 10)).cols;
+      else if (shelfPerRow !== "auto") shelfCols = fixedRowLayout(parseInt(shelfPerRow, 10)).cols;
       syncCoverWidth();
       // The READING tag (and the gold outline with it) belongs to the
       // last book actually opened — see readingTagId — which is not
@@ -14944,6 +15004,9 @@
           b.type = "button";
           b.className = "sbookOpen";
           b.setAttribute("aria-label", "Open " + entry.title);
+          if (entry.catalogStatus) wrap.setAttribute("data-status", entry.catalogStatus);
+          if (entry.info && entry.info.author) wrap.setAttribute("data-author", entry.info.author);
+          wrap.setAttribute("data-book", entry.id);
           var cov = document.createElement("span");
           cov.className = "covWrap";
           var im = document.createElement("img");
@@ -15014,6 +15077,7 @@
         shelfRowsEl.appendChild(row);
       }
       if (window.__bvShelfSpatial) window.__bvShelfSpatial("paint");
+      if (window.__bvTvAfterShelf) window.__bvTvAfterShelf();
     }
     function openShelf() {
       /* Leaving the reader for the shelf ends Arrange outright:
@@ -15836,9 +15900,15 @@
       } finally { bookTeardownBusy = false; }
     }
     function openShelfBook(id) {
+      var tvHit = null;
+      if (document.documentElement.classList.contains("bv-tv") && id === "builtin") id = "harlows-accidental-journey";
       var shelfNow = shelfEntries(), li;
+      if (document.documentElement.classList.contains("bv-tv")) {
+        for (li = 0; li < shelfNow.length; li++) if (shelfNow[li] && shelfNow[li].id === id) tvHit = shelfNow[li];
+        if (tvHit) window.__bvTvFocusId = id;
+      }
       for (li = 0; li < shelfNow.length; li++) {
-        if (shelfNow[li] && shelfNow[li].id === id && shelfNow[li].url) {
+        if (!tvHit && shelfNow[li] && shelfNow[li].id === id && shelfNow[li].url) {
           window.location.assign(shelfNow[li].url);
           return;
         }
@@ -15855,6 +15925,7 @@
       closeAllBookOverlays();
       if (id === currentEntryId) { recordBookOpened(id); noteBookOpened(); closeShelf(); return; }
       var entry = findShelfEntry(id);
+      if (tvHit) entry = tvHit;
       if (!entry) { closeShelf(); return; }
       noteBookOpened();
       var mySwitch = ++bookSwitchGen;
@@ -15951,7 +16022,7 @@
       currentEntryId = entry.id;
       N = PAGES.length;
       HALF = N / 2;
-      loadArtOverrides(entry.id);
+      if (!(tvHit && (entry.id === "harlows-accidental-journey" || entry.id === "the-night-i-met-santa"))) loadArtOverrides(entry.id);
       if (typeof resetReaderExtras === "function") resetReaderExtras(entry.id);
       pageImgs = PAGES.map(newPageImg);
       /* v12.9 — a text-baked book (Santa) lands in Sheet mode and
@@ -16208,6 +16279,50 @@
         if (shelfIsOpen && typeof buildShelf === "function") { try { buildShelf(); } catch (err) {} }
       });
     });
+    window.__bvEngine = {
+      openBook: openShelfBook,
+      openShelf: openShelf,
+      closeShelf: closeShelf,
+      isShelfOpen: function () { return shelfIsOpen; },
+      entries: shelfEntries,
+      setReadingMode: setReadingMode,
+      readingMode: function () { return turnMode; },
+      setLayoutMode: setLayoutMode,
+      layoutMode: function () { return layoutMode; },
+      setLabelMode: setLabelMode,
+      labelMode: function () { return labelMode; },
+      setTextMode: setTextMode,
+      textMode: function () { return textMode; },
+      openText: openTextPanel,
+      closeText: closeTextPanel,
+      setGuides: setGuides,
+      setSlideshow: setSlideshow,
+      slideSec: function () { return slideSec; },
+      setShelfView: setShelfView,
+      shelfView: function () { return shelfViewMode; },
+      setCoverSize: setCoverSize,
+      coverSize: function () { return shelfCoverSize; },
+      setSound: function (on) {
+        sndFxOn = !!on;
+        if (sndFxEl) sndFxEl.checked = sndFxOn;
+        try { localStorage.setItem("fb-snd-fx", sndFxOn ? "1" : "0"); } catch (err) {}
+        if (sndFxOn) ensureAudio();
+      },
+      soundOn: function () { return !!sndFxOn; },
+      setRemember: function (on) {
+        rememberPlace = !!on;
+        var rememberBox = document.getElementById("rememberPlace");
+        if (rememberBox) rememberBox.checked = rememberPlace;
+        try { localStorage.setItem("fb-remember-place", rememberPlace ? "1" : "0"); } catch (err) {}
+        if (rememberPlace) placeSave();
+      },
+      rememberOn: function () { return !!rememberPlace; },
+      togglePages: function () { var tab = document.getElementById("pagesTab"); if (tab) tab.click(); },
+      pagesOpen: function () { var sheet = document.getElementById("sheet"); return !!(sheet && sheet.classList.contains("open")); },
+      goTo: goTo,
+      currentId: function () { return currentEntryId; }
+    };
+    try { window.dispatchEvent(new Event("bv-engine-ready")); } catch (err) {}
   }
   // Embedded pages first, on every protocol. file:// used to be the only
   // path that waited for pages-data.js; https skipped it and each turn
@@ -16370,4 +16485,5 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:ital,wght@0,400;0,700;1,400&family=Caveat:wght@500;700&family=Gaegu:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Quicksand:wght@500;700&display=swap">
+<script src="tv.js"></script>
 </body></html>

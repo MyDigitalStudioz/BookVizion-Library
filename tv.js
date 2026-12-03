@@ -1,0 +1,619 @@
+/* BookVizion TV shell. No-ops unless the head script set html.bv-tv. */
+(function () {
+  if (!document.documentElement.classList.contains("bv-tv")) return;
+
+  var GOLD_VER = "1.0";
+  var root = document.documentElement;
+  var mode = "shelf";
+  var shelfCol = 0;
+  var onSettings = false;
+  var panelIndex = 0;
+  var panelView = "list";
+  var pickIndex = 0;
+  var exitIndex = 1;
+  var railIndex = 0;
+  var holdTimer = null;
+  var holdFired = false;
+  var hintTimer = null;
+  var showcaseTimer = null;
+  var booted = false;
+
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function eng() { return window.__bvEngine || null; }
+
+  var pref = {
+    backdrop: lsGet("bv-tv-backdrop", "cozy"),
+    dim: parseInt(lsGet("bv-tv-dim", "38"), 10) || 38,
+    logo: lsGet("bv-tv-logo", "1") !== "0",
+    labels: lsGet("bv-tv-labels", "1") !== "0",
+    text: lsGet("bv-tv-text", "off"),
+    tsize: lsGet("bv-tv-tsize", "medium"),
+    showcase: lsGet("bv-tv-showcase", "0"),
+    guides: lsGet("bv-tv-guides", "0") === "1"
+  };
+  if (pref.dim < 0) pref.dim = 0;
+  if (pref.dim > 80) pref.dim = 80;
+
+  var PLATES = {
+    cozy: { label: "Cozy Library", url: "assets/backdrops/bookvizion-wallpaper-cozy-library.jpg" },
+    empty: { label: "Empty alcove", url: "assets/backdrops/bookvizion-backdrop-empty-alcove.webp" },
+    filled: { label: "Filled library", url: "assets/backdrops/bookvizion-backdrop-filled-library.webp" }
+  };
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  var settingsBtn = el("button", "");
+  settingsBtn.id = "tvSettingsBtn";
+  settingsBtn.type = "button";
+  settingsBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13.5a7.7 7.7 0 0 0 .1-1.5 7.7 7.7 0 0 0-.1-1.5l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2h-4l-.4 2.5a7.6 7.6 0 0 0-2.6 1.5l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0-.1 1.5 7.7 7.7 0 0 0 .1 1.5l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5L10 22h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6zM12 15.2A3.2 3.2 0 1 1 15.2 12 3.2 3.2 0 0 1 12 15.2z"/></svg><span>SETTINGS</span>';
+  var lockup = el("div", "tv-lockup");
+  lockup.innerHTML = '<span class="tv-icon"><img src="images/favicon.png" alt=""></span><span class="tv-word">BookVizion</span>';
+  var caption = el("p", "");
+  caption.id = "tvCaption";
+  var hintShelf = el("p", "tv-hint");
+  hintShelf.id = "tvHintShelf";
+  hintShelf.textContent = "Arrows choose  \u00b7  Select open  \u00b7  Menu settings";
+  var hintPanel = el("p", "tv-hint");
+  hintPanel.id = "tvHintPanel";
+  hintPanel.textContent = "Up/Down choose  \u00b7  Left/Right change  \u00b7  Back close";
+  var badge = el("div", "");
+  badge.id = "tvPageBadge";
+
+  var panel = el("aside", "");
+  panel.id = "tvPanel";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", "Settings");
+  var info = el("div", "");
+  info.id = "tvInfo";
+  var exitBox = el("div", "");
+  exitBox.id = "tvExit";
+
+  document.body.appendChild(lockup);
+  document.body.appendChild(settingsBtn);
+  document.body.appendChild(caption);
+  document.body.appendChild(hintShelf);
+  document.body.appendChild(hintPanel);
+  document.body.appendChild(badge);
+  document.body.appendChild(panel);
+  document.body.appendChild(info);
+  document.body.appendChild(exitBox);
+
+  settingsBtn.addEventListener("click", function () { openPanel(); });
+
+  function applyChrome() {
+    root.style.setProperty("--tv-dim", String(pref.dim / 100));
+    var plate = PLATES[pref.backdrop] || PLATES.cozy;
+    root.style.setProperty("--tv-plate", 'url("' + plate.url + '")');
+    root.classList.toggle("tv-logo-off", !pref.logo);
+    root.classList.toggle("tv-labels-off", !pref.labels);
+    root.setAttribute("data-tv-tsize", pref.tsize);
+    var e = eng();
+    var simple = e && e.readingMode && e.readingMode() === "simple";
+    root.classList.toggle("tv-simple", !!simple);
+    var counter = document.getElementById("counter");
+    badge.textContent = counter ? counter.textContent : "";
+    root.classList.toggle("tv-reading", document.body && !document.body.classList.contains("shelf-open"));
+  }
+
+  function bumpHint() {
+    hintShelf.classList.remove("tv-hint-dim");
+    hintPanel.classList.remove("tv-hint-dim");
+    if (hintTimer) clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () {
+      hintShelf.classList.add("tv-hint-dim");
+      hintPanel.classList.add("tv-hint-dim");
+    }, 5000);
+  }
+
+  function books() { return Array.prototype.slice.call(document.querySelectorAll("#shelf .sbook")); }
+
+  function paintShelfFocus() {
+    var nodes = books();
+    if (!nodes.length) return;
+    var remembered = window.__bvTvFocusId;
+    if (remembered) {
+      for (var i = 0; i < nodes.length; i++) if (nodes[i].getAttribute("data-book") === remembered) shelfCol = i;
+    }
+    if (shelfCol < 0) shelfCol = 0;
+    if (shelfCol > nodes.length - 1) shelfCol = nodes.length - 1;
+    nodes.forEach(function (n, i) { n.classList.toggle("tv-focus", !onSettings && i === shelfCol); });
+    settingsBtn.classList.toggle("tv-focus", onSettings);
+    var cur = nodes[shelfCol];
+    if (!cur) { caption.textContent = ""; return; }
+    var box = cur.getBoundingClientRect();
+    if (box.width) {
+      caption.style.left = (box.left + box.width / 2) + "px";
+      caption.style.top = (box.bottom + 28) + "px";
+    }
+    var title = "";
+    var open = cur.querySelector(".sbookOpen");
+    if (open) title = (open.getAttribute("aria-label") || "").replace(/^Open\s+/, "");
+    var status = (cur.getAttribute("data-status") || "").replace(/-/g, " ").toUpperCase();
+    caption.textContent = "";
+    caption.appendChild(document.createTextNode(title));
+    if (status) {
+      var s = document.createElement("span");
+      s.textContent = status;
+      caption.appendChild(s);
+    }
+  }
+
+  window.__bvTvAfterShelf = function () {
+    onSettings = false;
+    paintShelfFocus();
+    applyChrome();
+    armShowcase();
+  };
+
+  function rowDefs() {
+    var e = eng();
+    function opt(list, id) {
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].label;
+      return list[0].label;
+    }
+    var modes = [
+      { id: "hardcover", label: "Hardcover" },
+      { id: "magazine", label: "Magazine" },
+      { id: "swipe", label: "Swipe" },
+      { id: "scroll", label: "Scroll" },
+      { id: "simple", label: "Simple" }
+    ];
+    var layouts = [{ id: "auto", label: "Auto" }, { id: "single", label: "Single" }, { id: "double", label: "Double" }];
+    var sizes = [{ id: "small", label: "Small" }, { id: "medium", label: "Medium" }, { id: "large", label: "Large" }];
+    var texts = [{ id: "off", label: "Off" }, { id: "sheet", label: "Sheet" }, { id: "onart", label: "On art" }];
+    var tsizes = [{ id: "medium", label: "Medium" }, { id: "large", label: "Large" }, { id: "xl", label: "Extra large" }];
+    var slides = [{ id: "0", label: "Off" }, { id: "3", label: "3s" }, { id: "5", label: "5s" }, { id: "8", label: "8s" }, { id: "12", label: "12s" }];
+    var shows = [{ id: "0", label: "Off" }, { id: "2", label: "2 min" }, { id: "5", label: "5 min" }, { id: "10", label: "10 min" }];
+    var views = [{ id: "classic", label: "Classic" }, { id: "3d", label: "3D" }];
+    return [
+      { group: "DISPLAY", id: "shelfView", label: "Shelf view", kind: "cycle", options: views, get: function () { return e && e.shelfView ? e.shelfView() : "classic"; } },
+      { group: "DISPLAY", id: "backdrop", label: "Backdrop", kind: "open", get: function () { return (PLATES[pref.backdrop] || PLATES.cozy).label; } },
+      { group: "DISPLAY", id: "dim", label: "Backdrop dim", kind: "slider" },
+      { group: "DISPLAY", id: "cover", label: "Cover size", kind: "cycle", options: sizes, get: function () { return e && e.coverSize ? e.coverSize() : "medium"; } },
+      { group: "DISPLAY", id: "logo", label: "Show logo", kind: "toggle", get: function () { return pref.logo; } },
+      { group: "READING", id: "mode", label: "Reading mode", kind: "cycle", options: modes, get: function () { return e && e.readingMode ? e.readingMode() : "hardcover"; } },
+      { group: "READING", id: "layout", label: "Page layout", kind: "cycle", options: layouts, get: function () { return e && e.layoutMode ? e.layoutMode() : "auto"; } },
+      { group: "READING", id: "labels", label: "Page labels", kind: "toggle", get: function () { return pref.labels; } },
+      { group: "READING", id: "text", label: "Page text", kind: "cycle", options: texts, get: function () { return pref.text; } },
+      { group: "READING", id: "tsize", label: "Text size", kind: "cycle", options: tsizes, get: function () { return pref.tsize; } },
+      { group: "READING", id: "slides", label: "Slideshow", kind: "cycle", options: slides, get: function () { return String(e && e.slideSec ? e.slideSec() : 0); } },
+      { group: "SOUND & SAFETY", id: "guides", label: "Safety guides", kind: "toggle", get: function () { return pref.guides; } },
+      { group: "SOUND & SAFETY", id: "sound", label: "Sound", kind: "toggle", get: function () { return e && e.soundOn ? e.soundOn() : false; } },
+      { group: "APP", id: "simple", label: "Simple shelf", kind: "toggle", get: function () { return e && e.readingMode && e.readingMode() === "simple"; } },
+      { group: "APP", id: "showcase", label: "Showcase when idle", kind: "cycle", options: shows, get: function () { return pref.showcase; } },
+      { group: "APP", id: "remember", label: "Remember my place", kind: "toggle", get: function () { return e && e.rememberOn ? e.rememberOn() : true; } }
+    ];
+  }
+
+  function cycle(list, id, dir) {
+    var i = 0;
+    for (var n = 0; n < list.length; n++) if (list[n].id === id) i = n;
+    i = (i + dir + list.length) % list.length;
+    return list[i].id;
+  }
+
+  function applyTextMode() {
+    var e = eng();
+    if (!e) return;
+    if (pref.text === "onart") {
+      e.setTextMode("onart");
+    } else if (pref.text === "sheet") {
+      e.setTextMode("sheet");
+      e.openText();
+    } else {
+      e.setTextMode("sheet");
+      e.closeText();
+    }
+  }
+
+  function changeRow(row, dir) {
+    var e = eng();
+    if (!e || !row) return;
+    if (row.kind === "open") { if (dir) openPicker(); return; }
+    if (row.kind === "slider") {
+      pref.dim = Math.max(0, Math.min(80, pref.dim + dir * 5));
+      lsSet("bv-tv-dim", String(pref.dim));
+      applyChrome();
+      return;
+    }
+    if (row.kind === "toggle") {
+      var next = !row.get();
+      if (row.id === "logo") { pref.logo = next; lsSet("bv-tv-logo", next ? "1" : "0"); }
+      else if (row.id === "labels") { pref.labels = next; lsSet("bv-tv-labels", next ? "1" : "0"); }
+      else if (row.id === "guides") {
+        pref.guides = next;
+        lsSet("bv-tv-guides", next ? "1" : "0");
+        document.body.classList.toggle("guides-on", next);
+      }
+      else if (row.id === "sound") e.setSound(next);
+      else if (row.id === "simple") e.setReadingMode(next ? "simple" : "hardcover");
+      else if (row.id === "remember") e.setRemember(next);
+      applyChrome();
+      return;
+    }
+    if (row.kind === "cycle") {
+      if (row.id === "tsize" && pref.text !== "sheet") return;
+      var id = cycle(row.options, String(row.get()), dir);
+      if (row.id === "shelfView") e.setShelfView(id);
+      else if (row.id === "cover") e.setCoverSize(id);
+      else if (row.id === "mode") e.setReadingMode(id);
+      else if (row.id === "layout") e.setLayoutMode(id);
+      else if (row.id === "text") { pref.text = id; lsSet("bv-tv-text", id); applyTextMode(); }
+      else if (row.id === "tsize") { pref.tsize = id; lsSet("bv-tv-tsize", id); }
+      else if (row.id === "slides") e.setSlideshow(parseInt(id, 10) || 0);
+      else if (row.id === "showcase") { pref.showcase = id; lsSet("bv-tv-showcase", id); armShowcase(); }
+      applyChrome();
+    }
+  }
+
+  function seg(on) {
+    return '<span class="tv-seg"><span class="' + (on ? "" : "on") + '">' + (on ? "Off" : "\u2713 Off") + '</span><span class="' + (on ? "on" : "") + '">' + (on ? "\u2713 On" : "On") + "</span></span>";
+  }
+
+  function renderList() {
+    panel.innerHTML = "";
+    var head = el("div", "tv-panel-head");
+    head.innerHTML = '<span class="tv-icon"><img src="images/favicon.png" alt=""></span><div><div class="tv-panel-name">BookVizion</div><div class="tv-panel-kicker">SETTINGS</div></div>';
+    panel.appendChild(head);
+    var back = el("button", "tv-btn tv-back" + (panelIndex < 0 ? " tv-focus" : ""), "\u2190  Back to Bookshelf");
+    back.type = "button";
+    back.addEventListener("click", function () { backToShelf(); });
+    panel.appendChild(back);
+    var scroll = el("div", "tv-scroll");
+    var rows = rowDefs();
+    var group = "";
+    var focusables = [back];
+    if (panelView === "picks") {
+      var picks = el("div", "tv-picks");
+      var keys = ["cozy", "empty", "filled"];
+      keys.forEach(function (k, i) {
+        var b = el("button", "tv-pick" + (i === pickIndex ? " tv-focus" : ""));
+        b.type = "button";
+        b.innerHTML = '<img alt="" src="' + PLATES[k].url + '"><b>' + PLATES[k].label + "</b>";
+        b.addEventListener("click", function () { choosePlate(k); });
+        picks.appendChild(b);
+      });
+      scroll.appendChild(picks);
+      panel.appendChild(scroll);
+    } else {
+      rows.forEach(function (row, i) {
+        if (row.group !== group) {
+          group = row.group;
+          scroll.appendChild(el("div", "tv-group", group));
+        }
+        var line = el("div", "tv-row" + (i === panelIndex ? " tv-focus" : ""));
+        line.setAttribute("data-row", row.id);
+        var lab = el("span", "tv-lab", row.label);
+        var val = el("span", "");
+        if (row.kind === "toggle") val.innerHTML = seg(!!row.get());
+        else if (row.kind === "slider") {
+          val.className = "tv-slider";
+          val.innerHTML = '<span class="tv-track"><span class="tv-fill" style="width:' + pref.dim + '%"></span><span class="tv-thumb" style="left:' + pref.dim + '%"></span></span><span class="tv-pct">' + pref.dim + "%</span>";
+        } else if (row.kind === "open") val.innerHTML = '<span class="tv-go">' + row.get() + " \u203a</span>";
+        else {
+          var label = "";
+          var cur = String(row.get());
+          for (var n = 0; n < row.options.length; n++) if (row.options[n].id === cur) label = row.options[n].label;
+          val.innerHTML = '<span class="tv-cycle"><span class="chev">\u2039</span>' + label + '<span class="chev">\u203a</span></span>';
+        }
+        line.appendChild(lab);
+        line.appendChild(val);
+        scroll.appendChild(line);
+        focusables.push(line);
+      });
+      panel.appendChild(scroll);
+    }
+    var foot = el("div", "tv-foot");
+    foot.appendChild(el("p", "tv-about", "About \u2014 BookVizion TV " + GOLD_VER));
+    var exitBtn = el("button", "tv-btn quiet" + (panelView !== "picks" && panelIndex >= rows.length ? " tv-focus" : ""), "Exit app");
+    exitBtn.type = "button";
+    exitBtn.addEventListener("click", function () { openExit(); });
+    foot.appendChild(exitBtn);
+    panel.appendChild(foot);
+    focusables.push(exitBtn);
+    var target = panelView === "picks" ? panel.querySelectorAll(".tv-pick")[pickIndex] : (panelIndex < 0 ? back : (panelIndex >= rows.length ? exitBtn : scroll.querySelector(".tv-row.tv-focus")));
+    if (target && target.scrollIntoView) target.scrollIntoView({ block: "nearest" });
+    panel._focusables = focusables;
+    panel._rows = rows;
+  }
+
+  function openPanel() {
+    mode = "panel";
+    panelView = "list";
+    panelIndex = 0;
+    root.classList.add("tv-panel");
+    renderList();
+    bumpHint();
+  }
+  function closePanel() {
+    root.classList.remove("tv-panel");
+    mode = document.body.classList.contains("shelf-open") ? "shelf" : "read";
+    paintShelfFocus();
+  }
+  function backToShelf() {
+    var e = eng();
+    closePanel();
+    if (e && e.openShelf && !document.body.classList.contains("shelf-open")) e.openShelf();
+    mode = "shelf";
+    paintShelfFocus();
+  }
+  function openPicker() {
+    panelView = "picks";
+    pickIndex = pref.backdrop === "empty" ? 1 : pref.backdrop === "filled" ? 2 : 0;
+    renderList();
+  }
+  function choosePlate(k) {
+    pref.backdrop = k;
+    lsSet("bv-tv-backdrop", k);
+    applyChrome();
+    panelView = "list";
+    renderList();
+  }
+  function openExit() {
+    mode = "exit";
+    exitIndex = 1;
+    root.classList.add("tv-exit");
+    paintExit();
+  }
+  function paintExit() {
+    exitBox.innerHTML = "";
+    var card = el("div", "tv-card");
+    card.appendChild(el("h3", "", "Exit BookVizion?"));
+    var actions = el("div", "tv-card-actions");
+    var go = el("button", "tv-btn quiet" + (exitIndex === 0 ? " tv-focus" : ""), "Exit");
+    var stay = el("button", "tv-btn" + (exitIndex === 1 ? " tv-focus" : ""), "Stay");
+    go.type = "button";
+    stay.type = "button";
+    go.addEventListener("click", doExit);
+    stay.addEventListener("click", function () { root.classList.remove("tv-exit"); mode = "panel"; });
+    actions.appendChild(go);
+    actions.appendChild(stay);
+    card.appendChild(actions);
+    exitBox.appendChild(card);
+  }
+  function doExit() {
+    root.classList.remove("tv-exit");
+    var msg = { source: "bookvizion-library", type: "bookvizion-exit" };
+    try { window.postMessage(msg, "*"); } catch (e) {}
+    try { if (window.parent && window.parent !== window) window.parent.postMessage(msg, "*"); } catch (e2) {}
+    try { if (window.BookVizionTV && typeof window.BookVizionTV.exit === "function") window.BookVizionTV.exit(); } catch (e3) {}
+    mode = "panel";
+  }
+
+  function placeLine(id) {
+    try {
+      var v = localStorage.getItem("fb-place:book:" + id);
+      if (v === null || v === "") return "Not started";
+      var n = parseInt(v, 10);
+      if (!isFinite(n) || n <= 0) return "Where you left off: the cover";
+      return "Where you left off: spread " + (n + 1);
+    } catch (e) { return ""; }
+  }
+  function openInfo() {
+    var nodes = books();
+    var cur = nodes[shelfCol];
+    if (!cur) return;
+    var id = cur.getAttribute("data-book") || "";
+    var title = "";
+    var open = cur.querySelector(".sbookOpen");
+    if (open) title = (open.getAttribute("aria-label") || "").replace(/^Open\s+/, "");
+    var author = cur.getAttribute("data-author") || "";
+    var status = (cur.getAttribute("data-status") || "").replace(/-/g, " ");
+    mode = "info";
+    root.classList.add("tv-info");
+    info.innerHTML = "";
+    var card = el("div", "tv-card");
+    card.appendChild(el("h3", "", title));
+    if (author) card.appendChild(el("p", "", author));
+    if (status) card.appendChild(el("p", "muted", status));
+    card.appendChild(el("p", "muted", placeLine(id)));
+    card.appendChild(el("p", "muted", "Back closes"));
+    info.appendChild(card);
+  }
+  function closeInfo() { root.classList.remove("tv-info"); mode = "shelf"; }
+
+  function railButtons() { return Array.prototype.slice.call(document.querySelectorAll("#strip .tcard")); }
+  function paintRail() {
+    var buttons = railButtons();
+    if (!buttons.length) return;
+    if (railIndex > buttons.length - 1) railIndex = buttons.length - 1;
+    buttons.forEach(function (b, i) { b.classList.toggle("tv-focus", i === railIndex); });
+    if (buttons[railIndex] && buttons[railIndex].scrollIntoView) buttons[railIndex].scrollIntoView({ inline: "center", block: "nearest" });
+  }
+  function openRail() {
+    var e = eng();
+    if (!e || !e.pagesOpen || e.pagesOpen()) { mode = "rail"; paintRail(); return; }
+    e.togglePages();
+    setTimeout(function () {
+      var buttons = railButtons();
+      railIndex = 0;
+      for (var i = 0; i < buttons.length; i++) if (buttons[i].classList.contains("now")) railIndex = i;
+      mode = "rail";
+      paintRail();
+    }, 40);
+  }
+  function closeRail() {
+    var e = eng();
+    if (e && e.pagesOpen && e.pagesOpen()) e.togglePages();
+    mode = "read";
+  }
+
+  function armShowcase() {
+    if (showcaseTimer) clearTimeout(showcaseTimer);
+    var mins = parseInt(pref.showcase, 10) || 0;
+    if (!mins) return;
+    showcaseTimer = setTimeout(function () {
+      if (document.body.classList.contains("shelf-open") && mode === "shelf" && !onSettings) {
+        var nodes = books();
+        if (nodes.length) {
+          shelfCol = (shelfCol + 1) % nodes.length;
+          window.__bvTvFocusId = nodes[shelfCol].getAttribute("data-book");
+          paintShelfFocus();
+        }
+      }
+      armShowcase();
+    }, mins * 60 * 1000);
+  }
+
+  function showChrome() {
+    root.classList.add("tv-chrome");
+    if (window.__bvChromeTimer) clearTimeout(window.__bvChromeTimer);
+    window.__bvChromeTimer = setTimeout(function () { root.classList.remove("tv-chrome"); }, 4000);
+  }
+
+  function isMenuKey(e) {
+    return e.key === "ContextMenu" || e.keyCode === 82 || e.key === "F1";
+  }
+  function isBackKey(e) {
+    return e.key === "Escape" || e.key === "Backspace" || e.key === "BrowserBack" || e.key === "GoBack" || e.keyCode === 4;
+  }
+
+  function onKey(e) {
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+    bumpHint();
+    showChrome();
+    if (isMenuKey(e)) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (mode === "info") closeInfo();
+      openPanel();
+      return;
+    }
+    if (mode === "exit") {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") { exitIndex = exitIndex ? 0 : 1; paintExit(); }
+      else if (e.key === "Enter") { if (exitIndex === 0) doExit(); else { root.classList.remove("tv-exit"); mode = "panel"; } }
+      else if (isBackKey(e)) { root.classList.remove("tv-exit"); mode = "panel"; }
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (mode === "info") {
+      if (isBackKey(e) || e.key === "Enter") { closeInfo(); e.preventDefault(); e.stopPropagation(); }
+      return;
+    }
+    if (mode === "panel") {
+      var rows = panel._rows || [];
+      if (panelView === "picks") {
+        if (e.key === "ArrowLeft") pickIndex = Math.max(0, pickIndex - 1);
+        else if (e.key === "ArrowRight") pickIndex = Math.min(2, pickIndex + 1);
+        else if (e.key === "Enter") choosePlate(["cozy", "empty", "filled"][pickIndex]);
+        else if (isBackKey(e)) { panelView = "list"; renderList(); }
+        else return;
+        if (panelView === "picks") renderList();
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (e.key === "ArrowDown") {
+        if (panelIndex < rows.length) panelIndex++;
+      } else if (e.key === "ArrowUp") {
+        if (panelIndex >= 0) panelIndex--;
+      } else if (e.key === "ArrowLeft") {
+        if (panelIndex >= 0 && panelIndex < rows.length) changeRow(rows[panelIndex], -1);
+      } else if (e.key === "ArrowRight" || e.key === "Enter") {
+        if (panelIndex < 0) { if (e.key === "Enter") backToShelf(); e.preventDefault(); e.stopPropagation(); return; }
+        if (panelIndex >= rows.length) { if (e.key === "Enter") openExit(); e.preventDefault(); e.stopPropagation(); return; }
+        if (e.key === "Enter" && rows[panelIndex] && rows[panelIndex].kind === "open") openPicker();
+        else if (e.key === "Enter" && rows[panelIndex] && rows[panelIndex].kind === "toggle") changeRow(rows[panelIndex], 1);
+        else if (e.key === "ArrowRight") changeRow(rows[panelIndex], 1);
+        else return;
+      } else if (isBackKey(e)) { closePanel(); }
+      else return;
+      renderList();
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (mode === "rail" || (document.getElementById("sheet") && document.getElementById("sheet").classList.contains("open") && !document.body.classList.contains("shelf-open"))) {
+      mode = "rail";
+      var buttons = railButtons();
+      if (e.key === "ArrowRight") railIndex = Math.min(buttons.length - 1, railIndex + 1);
+      else if (e.key === "ArrowLeft") railIndex = Math.max(0, railIndex - 1);
+      else if (e.key === "Enter" && buttons[railIndex]) buttons[railIndex].click();
+      else if (isBackKey(e) || e.key === "ArrowUp") closeRail();
+      else return;
+      paintRail();
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (document.body.classList.contains("shelf-open")) {
+      mode = "shelf";
+      var nodes = books();
+      if (e.key === "ArrowRight" && !onSettings) { shelfCol = Math.min(nodes.length - 1, shelfCol + 1); window.__bvTvFocusId = nodes[shelfCol] && nodes[shelfCol].getAttribute("data-book"); }
+      else if (e.key === "ArrowLeft" && !onSettings) { shelfCol = Math.max(0, shelfCol - 1); window.__bvTvFocusId = nodes[shelfCol] && nodes[shelfCol].getAttribute("data-book"); }
+      else if (e.key === "ArrowUp") {
+        if (!onSettings) onSettings = true;
+        else openPanel();
+      } else if (e.key === "ArrowDown") {
+        if (onSettings) onSettings = false;
+      } else if (e.key === "Enter") {
+        if (onSettings) { openPanel(); e.preventDefault(); e.stopPropagation(); return; }
+        if (!e.repeat) {
+          holdFired = false;
+          clearTimeout(holdTimer);
+          holdTimer = setTimeout(function () { holdFired = true; openInfo(); }, 600);
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      } else return;
+      paintShelfFocus();
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    mode = "read";
+    if (e.key === "ArrowDown") { openRail(); e.preventDefault(); e.stopPropagation(); }
+    else if (isBackKey(e)) {
+      var e2 = eng();
+      if (e2 && e2.openShelf) e2.openShelf();
+      mode = "shelf";
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }
+  function onKeyUp(e) {
+    if (e.key !== "Enter" || mode !== "shelf" || onSettings) return;
+    clearTimeout(holdTimer);
+    if (holdFired) { e.preventDefault(); e.stopPropagation(); return; }
+    var nodes = books();
+    var btn = nodes[shelfCol] && nodes[shelfCol].querySelector(".sbookOpen");
+    if (btn) btn.click();
+  }
+
+  document.addEventListener("keydown", onKey, true);
+  document.addEventListener("keyup", onKeyUp, true);
+  window.addEventListener("bookvizion-menu", function () { openPanel(); });
+
+  function boot() {
+    if (booted) return;
+    booted = true;
+    var e = eng();
+    if (!pref.guides) document.body.classList.remove("guides-on");
+    else document.body.classList.add("guides-on");
+    applyChrome();
+    paintShelfFocus();
+    bumpHint();
+    armShowcase();
+    var counter = document.getElementById("counter");
+    if (counter && window.MutationObserver) {
+      new MutationObserver(function () { badge.textContent = counter.textContent; }).observe(counter, { childList: true, characterData: true, subtree: true });
+    }
+    if (e && pref.text === "onart") e.setTextMode("onart");
+  }
+  window.addEventListener("bv-engine-ready", boot);
+  var tries = 0;
+  function waitEngine() {
+    if (window.__bvEngine) { boot(); return; }
+    if (tries++ < 80) setTimeout(waitEngine, 50);
+  }
+  waitEngine();
+})();
