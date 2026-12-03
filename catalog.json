@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "books": [
+    {
+      "id": "helping-paws",
+      "title": "Harlow's Helping Paws",
+      "cover": "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/00-cover.jpg?v=20261122b",
+      "url": "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/#book=helping-paws-our-spreads",
+      "order": 1,
+      "status": "in-progress"
+    },
+    {
+      "id": "marmalade",
+      "title": "Marmalade — The Hero",
+      "cover": "https://mydigitalstudioz.github.io/Marmalade-The-Hero/flipbook/clean-images/01-front-storm.jpg",
+      "url": "https://mydigitalstudioz.github.io/Marmalade-The-Hero/flipbook/#book=cleanbook",
+      "order": 2,
+      "status": "in-progress"
+    },
+    {
+      "id": "harlows-accidental-journey",
+      "title": "Harlow's Accidental Journey",
+      "cover": "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book1/01-front.jpg",
+      "url": "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/#book=harlows-accidental-journey",
+      "order": 3,
+      "status": "published"
+    },
+    {
+      "id": "the-night-i-met-santa",
+      "title": "The Night I Met Santa",
+      "cover": "https://mydigitalstudioz.github.io/3D-Flip-BookVizon/shelf/santa/01.jpg",
+      "url": "https://mydigitalstudioz.github.io/3D-Flip-BookVizon/#book=the-night-i-met-santa",
+      "order": 4,
+      "status": "published"
+    }
+  ]
+}
