@@ -1,6 +1,14 @@
+# BookVizion Library
+
+The Full channel shelf. Live: https://mydigitalstudioz.github.io/BookVizion-Library/
+
+`main` is `f18a5a9` (2026-12-03). Four family books, in order: Harlow's Helping Paws, Marmalade — The Hero, Harlow's Accidental Journey, The Night I Met Santa. `channel.json` is `full`. The TV shell (`?tv=1`, and the Fire TV wrapper) uses a one-row header: 48px charcoal icon, 34.5px wordmark, and a 24px SETTINGS button on that same line. The book row stays centered. Wooden Shelves and Storybook Shelves are extra backdrop choices. Cozy Library stays the default.
+
+Stable is a different repo: https://mydigitalstudioz.github.io/3D-Flip-BookVizon/ . Do not publish this shelf over that site or over the BookVizion landing page.
+
 # 3D Flip BookVizon
 
-> The BookVizion 3D flipbook viewer — a bookshelf of picture books whose covers turn like stiff board and whose pages bend like paper.
+> The notes below describe the Stable viewer this shelf was cut from. They are not the live Full shelf.
 
 **Branch policy:** work happens on the latest *-vN / project branch. List branches before editing. Never assume the GitHub default is the working line. Working line: 3D-Flip-BookVizon-v14 (GitHub default is main). v10 is frozen as the restore point (v9, v8, v7 and v6 are frozen restore points too). `main` mirrors the v11 tip (GitHub Pages serves `main`) — the Penguin Lab feature set (bookshelf + 3D shelf, five reading modes, quick menu, in-book search, per-page text) on the shipped BEST-25d book.
 
