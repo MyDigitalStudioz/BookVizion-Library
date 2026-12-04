@@ -176,8 +176,7 @@ html.bv-tv #shelf:not([hidden]) {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  box-sizing: border-box;
-  padding: 0 var(--tv-safe-x) 168px;
+  padding: 0 var(--tv-safe-x);
   --sbookw: clamp(140px, 16vw, 280px);
 }
 html.bv-tv #shelfScroll {
