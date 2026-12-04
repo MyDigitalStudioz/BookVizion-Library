@@ -59,7 +59,7 @@ html.bv-tv .tv-lockup {
   left: var(--tv-safe-x);
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   pointer-events: none;
 }
 html.bv-tv .tv-icon {
@@ -73,41 +73,52 @@ html.bv-tv .tv-icon {
   justify-content: center;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
 }
+html.bv-tv .tv-lockup .tv-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+}
 html.bv-tv .tv-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+html.bv-tv .tv-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 html.bv-tv .tv-word {
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 500;
-  font-size: clamp(28px, 2.4vw, 46px);
+  font-size: clamp(21px, 1.8vw, 34.5px);
   letter-spacing: 0.01em;
   color: var(--tv-gold);
   background: none;
   text-shadow: none;
 }
-html.bv-tv.tv-logo-off .tv-lockup { display: none; }
+html.bv-tv.tv-logo-off .tv-lockup .tv-icon,
+html.bv-tv.tv-logo-off .tv-word { display: none; }
 html.bv-tv body:not(.shelf-open) .tv-lockup,
 html.bv-tv body:not(.shelf-open) #tvSettingsBtn,
 html.bv-tv.tv-panel .tv-lockup,
 html.bv-tv.tv-panel #tvSettingsBtn { display: none; }
 
 html.bv-tv #tvSettingsBtn {
-  position: fixed;
+  position: relative;
   z-index: 30;
-  top: calc(var(--tv-safe-y) + 84px);
-  left: var(--tv-safe-x);
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 0 18px;
-  border-radius: 8px;
+  box-sizing: border-box;
+  height: 24px;
+  gap: 6px;
+  padding: 0 9px;
+  border-radius: 6px;
   border: 2px solid var(--tv-gold);
   background: #100e0c;
   color: var(--tv-gold);
-  font: 600 15px/1 Georgia, "Times New Roman", serif;
+  font: 600 13px/1 Georgia, "Times New Roman", serif;
   letter-spacing: 0.14em;
+  pointer-events: auto;
   cursor: pointer;
 }
-html.bv-tv #tvSettingsBtn svg { width: 18px; height: 18px; fill: currentColor; }
+html.bv-tv #tvSettingsBtn svg { width: 12px; height: 12px; fill: currentColor; }
 html.bv-tv #tvSettingsBtn.tv-focus {
   background: var(--tv-gold);
   color: var(--tv-ink);
@@ -165,7 +176,8 @@ html.bv-tv #shelf:not([hidden]) {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 0 var(--tv-safe-x);
+  box-sizing: border-box;
+  padding: 0 var(--tv-safe-x) 168px;
   --sbookw: clamp(140px, 16vw, 280px);
 }
 html.bv-tv #shelfScroll {

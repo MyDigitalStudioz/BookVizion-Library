@@ -57,7 +57,8 @@
   settingsBtn.type = "button";
   settingsBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13.5a7.7 7.7 0 0 0 .1-1.5 7.7 7.7 0 0 0-.1-1.5l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2h-4l-.4 2.5a7.6 7.6 0 0 0-2.6 1.5l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0-.1 1.5 7.7 7.7 0 0 0 .1 1.5l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5L10 22h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6zM12 15.2A3.2 3.2 0 1 1 15.2 12 3.2 3.2 0 0 1 12 15.2z"/></svg><span>SETTINGS</span>';
   var lockup = el("div", "tv-lockup");
-  lockup.innerHTML = '<span class="tv-icon"><img src="' + APP_ICON + '" alt=""></span><span class="tv-word">BookVizion</span>';
+  lockup.innerHTML = '<span class="tv-icon"><img src="' + APP_ICON + '" alt=""></span><span class="tv-name"><span class="tv-word">BookVizion</span></span>';
+  lockup.querySelector(".tv-name").appendChild(settingsBtn);
   var caption = el("p", "");
   caption.id = "tvCaption";
   var hintShelf = el("p", "tv-hint");
@@ -79,7 +80,6 @@
   exitBox.id = "tvExit";
 
   document.body.appendChild(lockup);
-  document.body.appendChild(settingsBtn);
   document.body.appendChild(caption);
   document.body.appendChild(hintShelf);
   document.body.appendChild(hintPanel);
