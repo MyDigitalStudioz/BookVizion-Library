@@ -818,31 +818,3 @@
     setTimeout(poll, 120);
   })();
 })();
-
-/* TEMP-DIAG (2026-12-08) */
-(function () {
-  var T = { };
-  function mark(k) { if (!(k in T)) T[k] = Math.round(performance.now()); }
-  try {
-    new MutationObserver(function () {
-      if (document.body.classList.contains("shelf-open")) mark("shelfOpen");
-      if (document.querySelector("#shelfRows .shelfRow")) mark("shelfRow");
-      var im = document.querySelectorAll("#shelfRows .sbook img");
-      if (im.length) { mark("coverImgs"); var ok = 0; for (var i = 0; i < im.length; i++) if (im[i].complete && im[i].naturalWidth) ok++; if (ok === im.length) mark("coversDone"); }
-    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true });
-  } catch (e) {}
-  window.addEventListener("bv-engine-ready", function () { mark("engineReady"); });
-  window.addEventListener("load", function () { mark("load"); });
-  setInterval(function () {
-    try {
-      var nav = performance.getEntriesByType("navigation")[0] || {};
-      var out = ["TEMP-DIAG t=" + Math.round(performance.now()) + " dcl=" + Math.round(nav.domContentLoadedEventEnd || 0) + " load=" + Math.round(nav.loadEventEnd || 0) + " respEnd=" + Math.round(nav.responseEnd || 0), "marks " + JSON.stringify(T)];
-      performance.getEntriesByType("paint").forEach(function (p) { out.push(p.name + " " + Math.round(p.startTime)); });
-      var res = performance.getEntriesByType("resource").slice().sort(function (a, b) { return b.duration - a.duration; }).slice(0, 9);
-      res.forEach(function (r) { out.push(Math.round(r.startTime) + "+" + Math.round(r.duration) + "ms " + Math.round((r.transferSize || 0) / 1024) + "K/" + Math.round((r.decodedBodySize || 0) / 1024) + "K " + r.name.split("/").slice(-2).join("/").slice(0, 60)); });
-      var d = document.getElementById("tvDiag");
-      if (!d) { d = document.createElement("pre"); d.id = "tvDiag"; d.style.cssText = "position:fixed;left:6px;top:6px;z-index:99999;background:rgba(0,0,0,.85);color:#9f9;font:10px monospace;padding:4px;margin:0;max-width:940px;white-space:pre-wrap;pointer-events:none"; document.body.appendChild(d); }
-      d.textContent = out.join("\n");
-    } catch (e) {}
-  }, 2000);
-})();
