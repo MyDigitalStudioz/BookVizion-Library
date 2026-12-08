@@ -26,25 +26,24 @@
     backdrop: lsGet("bv-tv-backdrop", "cozy"),
     dim: isNaN(parseInt(lsGet("bv-tv-dim", "38"), 10)) ? 38 : parseInt(lsGet("bv-tv-dim", "38"), 10),
     logo: lsGet("bv-tv-logo", "1") !== "0",
-    labels: lsGet("bv-tv-labels", "1") !== "0",
     text: lsGet("bv-tv-text", "off"),
     tsize: lsGet("bv-tv-tsize", "medium"),
     showcase: lsGet("bv-tv-showcase", "0"),
     guides: lsGet("bv-tv-guides", "0") === "1"
   };
+  /* A stored backdrop that no longer exists (Wooden / Storybook Shelves were duplicates and are gone) falls back to Cozy Library. The stored key is only rewritten in that case. */
+  if (!(pref.backdrop === "cozy" || pref.backdrop === "empty" || pref.backdrop === "filled")) { pref.backdrop = "cozy"; lsSet("bv-tv-backdrop", "cozy"); }
   if (pref.dim < 0) pref.dim = 0;
   if (pref.dim > 100) pref.dim = 100;
 
-  var PLATE_KEYS = ["cozy", "empty", "filled", "wooden", "storybook"];
+  var PLATE_KEYS = ["cozy", "empty", "filled"];
   var PLATES = {
     cozy: { label: "Cozy Library", url: "assets/backdrops/bookvizion-wallpaper-cozy-library.jpg" },
     empty: { label: "Empty alcove", url: "assets/backdrops/bookvizion-backdrop-empty-alcove.webp" },
-    filled: { label: "Filled library", url: "assets/backdrops/bookvizion-backdrop-filled-library.webp" },
-    wooden: { label: "Wooden Shelves", url: "assets/backdrops/bookvizion-wallpaper-v2.jpg" },
-    storybook: { label: "Storybook Shelves", url: "assets/backdrops/bookvizion-wallpaper-v3.jpg" }
+    filled: { label: "Filled library", url: "assets/backdrops/bookvizion-backdrop-filled-library.webp" }
   };
 
-  /* Backdrop picker: fetch and decode the five plates once the shelf is up, so the picker opens with its pictures already there instead of five empty frames that fill in one by one. References are kept so the decoded bitmaps stay warm. */
+  /* Backdrop picker: fetch and decode the three plates once the shelf is up, so the picker opens with its pictures already there instead of empty frames that fill in one by one. References are kept so the decoded bitmaps stay warm. */
   var plateKeep = [];
   window.__bvPreloadPlates = preloadPlates;
   function preloadPlates() {
@@ -80,8 +79,13 @@
   var hintPanel = el("p", "tv-hint");
   hintPanel.id = "tvHintPanel";
   hintPanel.textContent = "Up/Down choose  \u00b7  Left/Right change  \u00b7  Back close";
-  var badge = el("div", "");
-  badge.id = "tvPageBadge";
+
+  var hintRail = el("p", "tv-hint");
+  hintRail.id = "tvHintRail";
+  hintRail.textContent = "Left/Right choose  \u00b7  Select jump  \u00b7  Down view all spreads  \u00b7  Back return";
+  var hintOv = el("p", "tv-hint");
+  hintOv.id = "tvHintOv";
+  hintOv.textContent = "Arrows choose  \u00b7  Select jump to that spread  \u00b7  Back return to your page";
 
   var panel = el("aside", "");
   panel.id = "tvPanel";
@@ -96,7 +100,8 @@
   document.body.appendChild(caption);
   document.body.appendChild(hintShelf);
   document.body.appendChild(hintPanel);
-  document.body.appendChild(badge);
+  document.body.appendChild(hintRail);
+  document.body.appendChild(hintOv);
   document.body.appendChild(panel);
   document.body.appendChild(info);
   document.body.appendChild(exitBox);
@@ -108,13 +113,10 @@
     var plate = PLATES[pref.backdrop] || PLATES.cozy;
     root.style.setProperty("--tv-plate", 'url("' + plate.url + '")');
     root.classList.toggle("tv-logo-off", !pref.logo);
-    root.classList.toggle("tv-labels-off", !pref.labels);
     root.setAttribute("data-tv-tsize", pref.tsize);
     var e = eng();
     var simple = e && e.readingMode && e.readingMode() === "simple";
     root.classList.toggle("tv-simple", !!simple);
-    var counter = document.getElementById("counter");
-    badge.textContent = counter ? counter.textContent : "";
     root.classList.toggle("tv-reading", document.body && !document.body.classList.contains("shelf-open"));
   }
 
@@ -197,7 +199,6 @@
       { group: "DISPLAY", id: "logo", label: "Show logo", kind: "toggle", get: function () { return pref.logo; } },
       { group: "READING", id: "mode", label: "Reading mode", kind: "cycle", options: modes, get: function () { return e && e.readingMode ? e.readingMode() : "hardcover"; } },
       { group: "READING", id: "layout", label: "Page layout", kind: "cycle", options: layouts, get: function () { return e && e.layoutMode ? e.layoutMode() : "auto"; } },
-      { group: "READING", id: "labels", label: "Page labels", kind: "toggle", get: function () { return pref.labels; } },
       { group: "READING", id: "text", label: "Page text", kind: "cycle", options: texts, get: function () { return pref.text; } },
       { group: "READING", id: "tsize", label: "Text size", kind: "cycle", options: tsizes, get: function () { return pref.tsize; } },
       { group: "READING", id: "slides", label: "Slideshow", kind: "cycle", options: slides, get: function () { return String(e && e.slideSec ? e.slideSec() : 0); } },
@@ -254,7 +255,6 @@
     if (row.kind === "toggle") {
       var next = !row.get();
       if (row.id === "logo") { pref.logo = next; lsSet("bv-tv-logo", next ? "1" : "0"); }
-      else if (row.id === "labels") { pref.labels = next; lsSet("bv-tv-labels", next ? "1" : "0"); }
       else if (row.id === "guides") {
         pref.guides = next;
         lsSet("bv-tv-guides", next ? "1" : "0");
@@ -270,7 +270,7 @@
       if (row.id === "tsize" && pref.text !== "sheet") return;
       var id = cycle(row.options, String(row.get()), dir);
       if (row.id === "shelfView") e.setShelfView(id);
-      else if (row.id === "cover") e.setCoverSize(id);
+      else if (row.id === "cover") { e.setCoverSize(id); setTimeout(function () { try { window.dispatchEvent(new Event("resize")); } catch (e2) {} }, 40); }
       else if (row.id === "mode") e.setReadingMode(id);
       else if (row.id === "layout") e.setLayoutMode(id);
       else if (row.id === "text") { pref.text = id; lsSet("bv-tv-text", id); applyTextMode(); }
@@ -505,13 +505,14 @@
   }
   function openRail() {
     var e = eng();
-    if (!e || !e.pagesOpen || e.pagesOpen()) { mode = "rail"; paintRail(); return; }
+    if (!e || !e.pagesOpen || e.pagesOpen()) { mode = "rail"; root.classList.add("tv-rail"); paintRail(); return; }
     e.togglePages();
     setTimeout(function () {
       var buttons = railButtons();
       railIndex = 0;
       for (var i = 0; i < buttons.length; i++) if (buttons[i].classList.contains("now")) railIndex = i;
       mode = "rail";
+      root.classList.add("tv-rail");
       paintRail();
     }, 40);
   }
@@ -519,6 +520,88 @@
     var e = eng();
     if (e && e.pagesOpen && e.pagesOpen()) e.togglePages();
     mode = "read";
+    root.classList.remove("tv-rail");
+  }
+
+  /* ---- View All Spreads (the full overview), by remote ----
+     Down in the page rail opens it. Arrows move a gold ring over the spread cards (nearest card in that direction), Select jumps the reader to that spread, Back closes it and leaves the reader exactly where it was. The overview's own mouse controls stay in the page; none of them are needed here. */
+  var ovIndex = 0;
+  function ovIsOpen() { var v = document.getElementById("overviewView"); return !!(v && !v.hidden); }
+  function ovCardList() { return Array.prototype.slice.call(document.querySelectorAll("#ovCards .ovCard")); }
+  function paintOv() {
+    var cards = ovCardList();
+    if (!cards.length) return;
+    if (ovIndex > cards.length - 1) ovIndex = cards.length - 1;
+    if (ovIndex < 0) ovIndex = 0;
+    cards.forEach(function (c, i) { c.classList.toggle("tv-focus", i === ovIndex); });
+    var c = cards[ovIndex];
+    var sc = document.getElementById("ovScroll");
+    if (sc && c) {
+      var cr = c.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+      if (cr.top < sr.top + 8) sc.scrollTop -= (sr.top + 8 - cr.top);
+      else if (cr.bottom > sr.bottom - 8) sc.scrollTop += (cr.bottom - sr.bottom + 8);
+    }
+  }
+  function openOverviewTv() {
+    var btn = document.getElementById("ovOpenBtn");
+    if (!btn) return;
+    root.classList.remove("tv-rail");
+    btn.click();
+    mode = "overview";
+    root.classList.add("tv-ov");
+    ovIndex = 0;
+    var tries = 0;
+    (function settle() {
+      var cards = ovCardList();
+      if (!cards.length && tries++ < 20) { setTimeout(settle, 50); return; }
+      for (var i = 0; i < cards.length; i++) if (cards[i].classList.contains("here")) ovIndex = i;
+      dropPageFocus();
+      paintOv();
+    })();
+  }
+  function closeOverviewTv() {
+    var b = document.getElementById("ovClose");
+    ovCardList().forEach(function (c) { c.classList.remove("tv-focus"); });
+    if (b && ovIsOpen()) b.click();
+    root.classList.remove("tv-ov");
+    mode = "read";
+    dropPageFocus(); setTimeout(dropPageFocus, 150);
+  }
+  function ovMove(key) {
+    var cards = ovCardList();
+    if (!cards.length) return;
+    var cur = cards[ovIndex].getBoundingClientRect();
+    var cx = cur.left + cur.width / 2, cy = cur.top + cur.height / 2;
+    var best = -1, bestScore = 1e9;
+    cards.forEach(function (c, i) {
+      if (i === ovIndex) return;
+      var r = c.getBoundingClientRect();
+      var dx = (r.left + r.width / 2) - cx, dy = (r.top + r.height / 2) - cy;
+      var main, cross;
+      if (key === "ArrowRight") { main = dx; cross = Math.abs(dy); }
+      else if (key === "ArrowLeft") { main = -dx; cross = Math.abs(dy); }
+      else if (key === "ArrowDown") { main = dy; cross = Math.abs(dx); }
+      else { main = -dy; cross = Math.abs(dx); }
+      if (main <= 4) return;
+      var score = main + cross * 3;
+      if (score < bestScore) { bestScore = score; best = i; }
+    });
+    if (best >= 0) ovIndex = best;
+  }
+  function ovSelectTv() {
+    var cards = ovCardList();
+    var c = cards[ovIndex];
+    if (!c) return;
+    /* a card opens the spread big; its "Open in reader" jump is the app's own way to land the reader on that spread */
+    c.click();
+    setTimeout(function () {
+      var r = document.getElementById("lbOpenReader");
+      if (r) r.click();
+      cards.forEach(function (k) { k.classList.remove("tv-focus"); });
+      root.classList.remove("tv-ov");
+      mode = "read";
+      dropPageFocus(); setTimeout(dropPageFocus, 150);
+    }, 90);
   }
 
   function armShowcase() {
@@ -571,6 +654,10 @@
           if (act === "back" && (mode === "panel" || mode === "exit")) {
             backOneLevel();
             return "panel";
+          }
+          if (act === "back" && (mode === "overview" || ovIsOpen())) {
+            closeOverviewTv();
+            return "overview";
           }
           if (act === "back" && zoomIsUp()) {
             eng().zoomClose();
@@ -653,12 +740,36 @@
       e.stopPropagation();
       return;
     }
-    if (mode === "rail" || (document.getElementById("sheet") && document.getElementById("sheet").classList.contains("open") && !document.body.classList.contains("shelf-open"))) {
+    if (mode === "overview" || ovIsOpen()) {
+      mode = "overview";
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") { ovMove(e.key); paintOv(); }
+      else if (e.key === "Enter") { if (!e.repeat) ovSelectTv(); }
+      else if (isBackKey(e)) closeOverviewTv();
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    var sheetEl = document.getElementById("sheet");
+    var railUp = !!(sheetEl && sheetEl.classList.contains("open") && !document.body.classList.contains("shelf-open"));
+    if (mode === "rail" && !railUp) mode = "read";
+    if (railUp) {
       mode = "rail";
+      root.classList.add("tv-rail");
       var buttons = railButtons();
       if (e.key === "ArrowRight") railIndex = Math.min(buttons.length - 1, railIndex + 1);
       else if (e.key === "ArrowLeft") railIndex = Math.max(0, railIndex - 1);
-      else if (e.key === "Enter" && buttons[railIndex]) buttons[railIndex].click();
+      else if (e.key === "Enter" && buttons[railIndex]) {
+        buttons[railIndex].click();
+        /* the jump closes the rail; hand the remote straight back to the page so the next Left/Right turns pages */
+        root.classList.remove("tv-rail");
+        mode = "read";
+        dropPageFocus();
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      else if (e.key === "ArrowDown") { openOverviewTv(); e.preventDefault(); e.stopPropagation(); return; }
       else if (isBackKey(e) || e.key === "ArrowUp") closeRail();
       else return;
       paintRail();
@@ -778,10 +889,6 @@
     paintShelfFocus();
     bumpHint();
     armShowcase();
-    var counter = document.getElementById("counter");
-    if (counter && window.MutationObserver) {
-      new MutationObserver(function () { badge.textContent = counter.textContent; }).observe(counter, { childList: true, characterData: true, subtree: true });
-    }
     if (e && pref.text === "onart") e.setTextMode("onart");
   }
   window.addEventListener("bv-engine-ready", boot);

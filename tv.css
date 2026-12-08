@@ -192,8 +192,12 @@ html.bv-tv #shelfScroll {
   align-items: center;
   overflow: hidden;
 }
-html.bv-tv #shelf.cov-large { --sbookw: clamp(170px, 19vw, 320px); }
-html.bv-tv #shelf.cov-small { --sbookw: clamp(110px, 13vw, 210px); }
+/* Cover size. Medium is the shipped look and stays exactly as it was. Small and Large are clearly apart from it (about 0.6x and 1.25x) and fit four across the safe area. Classic reads --sbookw; the 3D shelf reads --s3-bw. */
+html.bv-tv #shelf.cov-small { --sbookw: clamp(84px, 10vw, 160px); }
+html.bv-tv #shelf.cov-large { --sbookw: clamp(176px, 19.5vw, 320px); }
+html.bv-tv #shelf.cov-large .shelfRow { gap: 14px; }
+html.bv-tv #shelf.cov-small #shelf3d { --s3-bw: 168px; }
+html.bv-tv #shelf.cov-large #shelf3d { --s3-bw: 278px; }
 html.bv-tv #shelfHead,
 html.bv-tv #shelfFilterBar,
 html.bv-tv #shelf .stit,
@@ -248,6 +252,7 @@ html.bv-tv #compareBtn,
 html.bv-tv #expandBtn,
 html.bv-tv #markBtn,
 html.bv-tv #textEdit,
+html.bv-tv #artArrangeBtn,
 html.bv-tv #stripEditBtn,
 html.bv-tv #searchBox,
 html.bv-tv #qmDiag,
@@ -255,17 +260,8 @@ html.bv-tv #quickBtn,
 html.bv-tv #settingsPanel,
 html.bv-tv #diagPanel { display: none !important; }
 
-html.bv-tv #tvPageBadge {
-  position: fixed;
-  z-index: 25;
-  right: var(--tv-safe-x);
-  bottom: var(--tv-safe-y);
-  color: rgba(255, 255, 255, 0.82);
-  font: 600 16px/1 Verdana, sans-serif;
-  pointer-events: none;
-}
-html.bv-tv.tv-labels-off #tvPageBadge,
-html.bv-tv body.shelf-open #tvPageBadge { display: none; }
+/* The page count lives only in the reader chrome (#counter, under the title, when the chrome is up). Nothing page-number shaped may sit over the artwork. */
+html.bv-tv #tvPageBadge { display: none !important; }
 
 html.bv-tv.tv-reading:not(.tv-chrome) #banner,
 html.bv-tv.tv-reading:not(.tv-chrome) #pagesTab,
@@ -326,6 +322,11 @@ html.bv-tv.tv-panel body.shelf-open #shelf {
   filter: brightness(0.75);
   --sbookw: clamp(96px, 10vw, 190px);
 }
+/* The same three steps while the settings panel is open, so cycling Cover size shows the change at once. The panel rule above has a higher specificity than the plain size classes, which is why a size change used to look like nothing until the panel closed. */
+html.bv-tv.tv-panel body.shelf-open #shelf.cov-small { --sbookw: clamp(56px, 6.2vw, 110px); }
+html.bv-tv.tv-panel body.shelf-open #shelf.cov-large { --sbookw: clamp(100px, 11.2vw, 190px); }
+html.bv-tv.tv-panel body.shelf-open #shelf.cov-large { padding-left: 6px; padding-right: 30px; }
+html.bv-tv.tv-panel body.shelf-open #shelf.cov-large .shelfRow { gap: 8px; }
 html.bv-tv.tv-panel #tvPanel { padding-bottom: 64px; }
 html.bv-tv.tv-panel body:not(.shelf-open) #viewer { filter: brightness(0.75); }
 
@@ -362,6 +363,14 @@ html.bv-tv .tv-btn.tv-focus {
   background: var(--tv-gold);
   color: var(--tv-ink);
   box-shadow: 0 0 8px rgba(232, 179, 75, 0.4);
+}
+html.bv-tv .tv-btn.quiet.tv-focus,
+html.bv-tv .tv-btn.tv-focus {
+  background: var(--tv-gold);
+  border-color: var(--tv-gold);
+  color: var(--tv-ink);
+  font-weight: 700;
+  text-shadow: none;
 }
 html.bv-tv .tv-btn.quiet {
   border-color: rgba(232, 179, 75, 0.45);
@@ -469,3 +478,49 @@ html.bv-tv .tv-card h3 {
 html.bv-tv .tv-card p { margin: 6px 0; color: #f4f1ea; font: 16px/1.4 Verdana, sans-serif; }
 html.bv-tv .tv-card .muted { color: rgba(255, 255, 255, 0.7); }
 html.bv-tv .tv-card-actions { display: flex; gap: 12px; margin-top: 18px; }
+
+/* Page text. Set in the book's own print face, Noto Serif (self-hosted; the system Noto Serif that Android ships is tried first). Sheet and On art both use it. The Text size row drives the Sheet. */
+@font-face { font-family: "Noto Serif"; font-style: normal; font-weight: 400 700; font-display: swap; src: local("Noto Serif"), url("assets/fonts/noto-serif-latin.woff2") format("woff2"); }
+@font-face { font-family: "Noto Serif"; font-style: italic; font-weight: 400 700; font-display: swap; src: local("Noto Serif Italic"), url("assets/fonts/noto-serif-italic-latin.woff2") format("woff2"); }
+html.bv-tv #textSheet .tblockText,
+html.bv-tv .artOv .artText { font-family: "Noto Serif", Georgia, "Times New Roman", serif !important; }
+html.bv-tv #textSheet .tblockText { font-size: 22px; line-height: 1.5; }
+html.bv-tv #textSheet .tblockHead { font-size: 13px; letter-spacing: 0.14em; margin-bottom: 6px; }
+html.bv-tv[data-tv-tsize="large"] #textSheet .tblockText { font-size: 28px; }
+html.bv-tv[data-tv-tsize="xl"] #textSheet .tblockText { font-size: 34px; }
+html.bv-tv #textSheet { max-height: 66vh; }
+html.bv-tv #textSheet #textBody { padding: 12px 64px 22px; gap: 28px; }
+
+/* View All Spreads on the remote: a gold ring on the focused card, hints at the foot, the touch-only controls kept out of the way. */
+html.bv-tv #tvHintRail, html.bv-tv #tvHintOv { display: none; }
+html.bv-tv.tv-rail body:has(#sheet.open) #tvHintRail { display: block; z-index: 70; }
+html.bv-tv.tv-ov body:has(#overviewView:not([hidden])) #tvHintOv { display: block; z-index: 70; }
+html.bv-tv #overviewView { z-index: 65; }
+html.bv-tv #overviewView .ovCard { filter: brightness(0.82); }
+html.bv-tv #overviewView .ovCard.tv-focus {
+  filter: none;
+  border-color: var(--tv-gold);
+  transform: scale(1.02);
+  box-shadow: 0 0 0 3px #1a1612, 0 0 0 6px var(--tv-gold), 0 0 14px rgba(232, 179, 75, 0.5);
+}
+html.bv-tv #overviewView .ovStar,
+html.bv-tv #overviewView #ovGear,
+html.bv-tv #overviewView #ovIntro { display: none !important; }
+/* The overview is a thumbnail wall on the TV: three across, label above the art, nothing that needs a finger. */
+html.bv-tv #overviewView #ovScroll { padding: 22px var(--tv-safe-x) 70px; scroll-behavior: auto; }
+html.bv-tv #overviewView #ovCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px 22px;
+  max-width: none;
+  align-items: start;
+}
+html.bv-tv #overviewView .ovCard { margin: 0; padding: 10px; }
+html.bv-tv #overviewView .ovHead { min-height: 0; margin: 0 2px 8px; }
+html.bv-tv #overviewView .ovLabel { font-size: 15px; }
+html.bv-tv #overviewView .ovVer,
+html.bv-tv #overviewView .ovText,
+html.bv-tv #overviewView .ovPin { display: none !important; }
+html.bv-tv #overviewView .ovCard.here .ovLabel::after { content: "  \00b7  you are here"; color: var(--tv-gold); font-weight: 500; }
+html.bv-tv #tvHintOv { bottom: 0; padding: 12px var(--tv-safe-x) var(--tv-safe-y); background: rgba(16, 14, 12, 0.96); border-top: 1px solid rgba(232, 179, 75, 0.35); }
+html.bv-tv #overviewView #ovScroll { padding-bottom: 96px; }
