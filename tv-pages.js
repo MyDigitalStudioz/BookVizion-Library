@@ -3,7 +3,7 @@
 window.__BV_TV_PAGES = {
   "covers": {
     "helping-paws": "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/00-cover.jpg?v=20261122b",
-    "marmalade": "https://mydigitalstudioz.github.io/Marmalade-The-Hero/flipbook/clean-images/01-front-storm.jpg",
+    "marmalade": "https://mydigitalstudioz.github.io/Marmalade-The-Hero/flipbook/clean-images/01-front-storm.jpg?v=20261208",
     "harlows-accidental-journey": "tv-content/harlows-accidental-journey/01-front.jpg",
     "the-night-i-met-santa": "tv-content/the-night-i-met-santa/01.jpg"
   },
@@ -44,7 +44,7 @@ window.__BV_TV_PAGES = {
     "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/03-back-cover.jpg"
   ],
   "marmalade": [
-    "https://mydigitalstudioz.github.io/Marmalade-The-Hero/flipbook/clean-images/01-front-storm.jpg",
+    "https://mydigitalstudioz.github.io/Marmalade-The-Hero/flipbook/clean-images/01-front-storm.jpg?v=20261208",
     "https://mydigitalstudioz.github.io/Marmalade-The-Hero/flipbook/clean-images/02-flyleaf.jpg",
     "https://mydigitalstudioz.github.io/Marmalade-The-Hero/flipbook/clean-images/03-title.jpg",
     "https://mydigitalstudioz.github.io/Marmalade-The-Hero/flipbook/clean-images/s01l.jpg",

@@ -24,7 +24,7 @@
 
   var pref = {
     backdrop: lsGet("bv-tv-backdrop", "cozy"),
-    dim: parseInt(lsGet("bv-tv-dim", "38"), 10) || 38,
+    dim: isNaN(parseInt(lsGet("bv-tv-dim", "38"), 10)) ? 38 : parseInt(lsGet("bv-tv-dim", "38"), 10),
     logo: lsGet("bv-tv-logo", "1") !== "0",
     labels: lsGet("bv-tv-labels", "1") !== "0",
     text: lsGet("bv-tv-text", "off"),
@@ -33,7 +33,7 @@
     guides: lsGet("bv-tv-guides", "0") === "1"
   };
   if (pref.dim < 0) pref.dim = 0;
-  if (pref.dim > 80) pref.dim = 80;
+  if (pref.dim > 100) pref.dim = 100;
 
   var PLATE_KEYS = ["cozy", "empty", "filled", "wooden", "storybook"];
   var PLATES = {
@@ -216,12 +216,23 @@
     }
   }
 
+  /* Backdrop dim runs 0..100%. Stops sit every 5 points on the 3 + 5k lattice (the shipped default 38 and Jon's 58 are on it), with 0 and 100 as the two ends, so a value is always reachable and Left/Right returns to exactly where it started. */
+  function nextDim(cur, dir) {
+    var stops = [0];
+    for (var v = 3; v <= 98; v += 5) stops.push(v);
+    stops.push(100);
+    var i;
+    if (dir > 0) { for (i = 0; i < stops.length; i++) if (stops[i] > cur) return stops[i]; return 100; }
+    if (dir < 0) { for (i = stops.length - 1; i >= 0; i--) if (stops[i] < cur) return stops[i]; return 0; }
+    return cur;
+  }
+
   function changeRow(row, dir) {
     var e = eng();
     if (!e || !row) return;
     if (row.kind === "open") { if (dir) openPicker(); return; }
     if (row.kind === "slider") {
-      pref.dim = Math.max(0, Math.min(80, pref.dim + dir * 5));
+      pref.dim = nextDim(pref.dim, dir);
       lsSet("bv-tv-dim", String(pref.dim));
       applyChrome();
       return;

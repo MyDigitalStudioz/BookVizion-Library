@@ -4041,7 +4041,7 @@
     var settleTimer = null;
     function armSettleBeat() {
       if (settleTimer) clearTimeout(settleTimer);
-      settleTimer = setTimeout(function () { settleTimer = null; drainPending(); }, SETTLE_MS);
+      settleTimer = setTimeout(function () { settleTimer = null; settleGlide(); drainPending(); }, SETTLE_MS);
     }
     var slideGen = 0;   // bend-round fix: generation guard for the focus-slide drain in slideTo — bumped wherever a slide's camera tween is superseded without a successor that owns the queue (book/mode resets clear the queue; a drag taking over the slide settles and drains itself), so a stale slide completion can never fire a tap into the wrong book or state
     var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -4804,6 +4804,11 @@
       if (typeof syncScrollView === "function") syncScrollView();
     }
 
+    /* Single-page centring guard (2026-12-08): render() skips the glide while a turn is flying, and every turn engine
+       relies on its last animation frame to land the glide on its final value. If a turn is finished by its watchdog
+       (starved frames on a slow stick) the book can be left part-way: a cover or back cover then sits in one half of the
+       spread frame with a void beside it. settleGlide re-asserts the resting glide whenever nothing is flying. */
+    function settleGlide() { if (!animating && !drag) glideEl.style.transform = "translateX(" + glideFor(flipped) + "px)"; }
     function render() {
       var li = flipped === 0 ? null : 2 * flipped - 1;
       var ri = flipped === HALF ? null : 2 * flipped;
@@ -5289,6 +5294,7 @@
         hideLeaf();
         animating = false;
         if (pendingBook) { pendingBook = false; render(); }
+        settleGlide();
         if (onDone) onDone();
         if (typeof maybeRespeak === "function") maybeRespeak();
         if (renderTailPending) renderTail();
@@ -5349,6 +5355,7 @@
         hideLeaf();
         animating = false;
         if (pendingBook) { pendingBook = false; render(); }
+        settleGlide();
         if (onDone) onDone();
         if (typeof maybeRespeak === "function") maybeRespeak();
         if (renderTailPending) renderTail();
@@ -5401,6 +5408,7 @@
         hideLeaf();
         animating = false;
         if (pendingBook) { pendingBook = false; render(); }
+        settleGlide();
         if (onDone) onDone();
         if (typeof maybeRespeak === "function") maybeRespeak();
         if (renderTailPending) renderTail();
@@ -5609,6 +5617,7 @@
         }
         setCam(camTargetFor(flipped, focus));
         animating = false;
+        settleGlide();
         if (typeof maybeRespeak === "function") maybeRespeak();
         if (renderTailPending) renderTail();
         drainPending();
