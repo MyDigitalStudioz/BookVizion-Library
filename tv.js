@@ -485,8 +485,11 @@
     showChrome();
   }
   function zoomIsUp() { var e = eng(); return !!(e && e.zoomOpen && e.zoomOpen()); }
+  function dropPageFocus() { var a = document.activeElement; if (a && a !== document.body && typeof a.blur === "function") a.blur(); }
   window.__bvGearReturn = function (how) {
     if (document.body.classList.contains("shelf-open")) return "no";
+    /* the wrapper just gave the WebView focus back; Chromium may land it on the page-number box, so let go of it (twice: it can land late) */
+    dropPageFocus(); setTimeout(dropPageFocus, 150);
     if (how === "left") { chromeIndex = chromeIdxOf("shelf"); mode = "chrome"; paintChrome(); }
     else exitChrome();
     return "yes";
