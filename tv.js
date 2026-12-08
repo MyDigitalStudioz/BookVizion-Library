@@ -115,6 +115,7 @@
     }, 5000);
   }
 
+  function is3d() { var e = eng(); return !!(e && e.shelfView && e.shelfView() === "3d"); }
   function books() { return Array.prototype.slice.call(document.querySelectorAll("#shelf .sbook")); }
 
   function paintShelfFocus() {
@@ -594,6 +595,16 @@
       e.stopPropagation();
       return;
     }
+    if (document.body.classList.contains("shelf-open") && is3d() && !onSettings && (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Enter")) {
+      // 3D shelf: Left/Right walk the books along the plank, Select pulls the focused one into the reader. Up still reaches SETTINGS below.
+      mode = "shelf";
+      var e3 = eng();
+      if (e.key === "Enter") { if (!e.repeat) e3.s3Open(); }
+      else e3.s3Step(e.key === "ArrowRight" ? 1 : -1);
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if (document.body.classList.contains("shelf-open")) {
       mode = "shelf";
       var nodes = books();
@@ -631,7 +642,7 @@
     }
   }
   function onKeyUp(e) {
-    if (e.key !== "Enter" || mode !== "shelf" || onSettings) return;
+    if (e.key !== "Enter" || mode !== "shelf" || onSettings || is3d()) return;
     clearTimeout(holdTimer);
     if (holdFired) { e.preventDefault(); e.stopPropagation(); return; }
     var nodes = books();

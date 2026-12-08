@@ -201,6 +201,16 @@ html.bv-tv #shelf .sinfo,
 html.bv-tv #shelf .nowTag,
 html.bv-tv #shelf .markTag,
 html.bv-tv #shelf .arrRow { display: none !important; }
+/* 3D shelf. Classic and 3D used to render together because #shelfScroll is forced to flex above, so the real 3D room sat below an empty Classic shelf on a gray #s3Room slab. Hide Classic outright in 3D, let the plate show through the room, and give the stage the whole shelf area. */
+html.bv-tv #shelf.shelf-3d #shelfScroll { display: none !important; }
+html.bv-tv #shelf.shelf-3d #shelf3d { flex: 1 1 auto; min-height: 0; }
+html.bv-tv #s3Room,
+html.bv-tv #s3Ambient,
+html.bv-tv #s3Tint { background: none !important; }
+html.bv-tv #s3Stage { touch-action: none; cursor: default; }
+html.bv-tv #s3Bar button,
+html.bv-tv #s3Dashes { display: none !important; }
+html.bv-tv #s3Stage .s3-wrap.focused .s3-face.front { box-shadow: 0 0 0 4px #1a1612, 0 0 0 7px var(--tv-gold), 0 0 14px rgba(232, 179, 75, 0.45); }
 html.bv-tv #shelfRows { display: flex; justify-content: center; }
 html.bv-tv .shelfRow { gap: clamp(18px, 2vw, 36px); }
 html.bv-tv .sbook { filter: brightness(0.85); transition: filter 0.15s ease; }

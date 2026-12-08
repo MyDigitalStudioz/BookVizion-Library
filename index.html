@@ -14843,6 +14843,7 @@
       }, { passive: false });
       document.addEventListener("keydown", function (e) {
         if (!shelfIsOpen || shelfViewMode !== "3d") return;
+        if (document.documentElement.classList.contains("bv-tv")) return;   // TV: tv.js drives the D-pad (s3Step/s3Open); a second handler here would step twice
         var kt = e.target;
         if (kt && (kt.tagName === "INPUT" || kt.tagName === "TEXTAREA" || kt.tagName === "SELECT" || kt.isContentEditable)) return;
         if (typeof shelfOptsOpen !== "undefined" && shelfOptsOpen) return;
@@ -14956,6 +14957,8 @@
       syncShelfFoot();
       var scEl = document.getElementById("shelfScroll");
       var subEl = document.getElementById("shelfSub");
+      var shelfRootEl = document.getElementById("shelf");
+      if (shelfRootEl) shelfRootEl.classList.toggle("shelf-3d", shelfViewMode === "3d");   // TV: lets tv.css hide Classic outright instead of fighting the inline display toggle
       if (shelfViewMode === "3d") {
         if (scEl) scEl.style.display = "none";
         if (s3El) s3El.hidden = false;
@@ -16309,6 +16312,10 @@
       slideSec: function () { return slideSec; },
       setShelfView: setShelfView,
       shelfView: function () { return shelfViewMode; },
+      // TV remote hooks for the 3D shelf (the 3D view has its own keys for a keyboard, but tv.js owns the D-pad on the shelf).
+      s3Step: function (d) { if (shelfViewMode !== "3d" || s3DetailOpen) return; s3GoTo(s3Focus + d); },
+      s3Open: function () { var en = s3Entries[s3Focus]; if (shelfViewMode === "3d" && en) openShelfBook(en.id); },
+      s3Focused: function () { var en = s3Entries[s3Focus]; return en ? en.id : null; },
       setCoverSize: setCoverSize,
       coverSize: function () { return shelfCoverSize; },
       setSound: function (on) {
