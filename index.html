@@ -4757,6 +4757,8 @@
     function warmRadius() { return (window.innerWidth <= 600) ? 3 : 6; }
     function turnInFlight() { return animating || !!(drag && drag.active); }
     function warmAround() {
+      /* TV (2026-12-08): while the shelf is what is on screen the hidden default book must not decode/fetch its pages; on the Fire TV stick those ~13 full-page JPEGs ran for several seconds after launch and fought the shelf and the first book the viewer opens. Opening a book renders again, which warms the right pages. */
+      if (document.documentElement.classList.contains("bv-tv") && (document.documentElement.classList.contains("boot-shelf") || document.body.classList.contains("shelf-open"))) return;
       if (turnInFlight()) { warmDeferred = true; return; }
       warmDeferred = false;
       var c = 2 * flipped;
