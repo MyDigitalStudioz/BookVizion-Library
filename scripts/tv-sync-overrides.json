@@ -1,0 +1,6 @@
+{
+  "_note": "Published pages that 404 on their own host. The TV shows the substitute so the book keeps its intended page count. Each entry is a published defect to fix in the book's own repo; delete the entry once it is fixed.",
+  "substitute": {
+    "https://mydigitalstudioz.github.io/3D-Flip-BookVizon/shelf/santa/00.jpg": "https://mydigitalstudioz.github.io/3D-Flip-BookVizon/shelf/santa/02.jpg"
+  }
+}

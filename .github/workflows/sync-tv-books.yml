@@ -1,0 +1,41 @@
+name: Sync TV books
+
+# Keeps the BookVizion TV book data (tv-pages.js) in step with each book's own published page, so a book update shows up in the TV app
+# without anyone copying files. Same command you can run by hand:  node scripts/sync-tv-books.mjs
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: sync-tv-books
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Refresh tv-pages.js from the published books
+        run: node scripts/sync-tv-books.mjs
+      - name: Commit if the books changed
+        run: |
+          if git diff --quiet -- tv-pages.js; then
+            echo "TV book data unchanged."
+            exit 0
+          fi
+          git config user.name "bookvizion-tv-sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add tv-pages.js
+          git commit -m "Sync TV book data from the published books"
+          git push
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || true
+        env:
+          GH_TOKEN: ${{ github.token }}

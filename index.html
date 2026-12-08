@@ -8761,6 +8761,8 @@
        flagged book is open. Unflagged books are untouched. */
     function bookTextBaked(id) {
       try {
+        var tvl = window.__BV_TV_PAGES;
+        if (tvl && tvl.textBaked && id in tvl.textBaked && document.documentElement.classList.contains("bv-tv")) return !!tvl.textBaked[id];
         if (typeof CATALOG === "undefined" || !CATALOG) return false;
         for (var bi2 = 0; bi2 < CATALOG.length; bi2++) if (CATALOG[bi2].id === id) return !!CATALOG[bi2].textBaked;
       } catch (err) {}
@@ -13750,16 +13752,21 @@
         var fb = fallback[id] || [id, ""];
         var src = textFrom ? donor(textFrom) : null;
         var info = src && src.info ? src.info : { author: "", status: "", about: "" };
+        /* tv-pages.js is generated from each book's own published page (scripts/sync-tv-books.mjs): page list, text layer, textBaked, info.
+           The donor entries stay only as a fallback for a field the generated file does not carry. */
+        var tvText = lists.text && lists.text[id];
+        var tvInfo = lists.info && lists.info[id];
         return {
           id: id,
           title: row.title || (src && src.title) || fb[0],
           cover: covers[id] || row.cover || (src && src.cover) || "",
           source: "shelf",
           pages: (lists[id] || []).slice(),
-          text: src && src.text ? src.text : null,
+          text: tvText ? tvText.slice() : (src && src.text ? src.text : null),
           catalogStatus: row.status || fb[1],
-          info: info,
-          aspect: (src && src.aspect) || 1
+          info: tvInfo || info,
+          aspect: (lists.aspect && lists.aspect[id]) || (src && src.aspect) || 1,
+          textBaked: !!(lists.textBaked && lists.textBaked[id])
         };
       }
       return [
