@@ -524,3 +524,5 @@ html.bv-tv #overviewView .ovPin { display: none !important; }
 html.bv-tv #overviewView .ovCard.here .ovLabel::after { content: "  \00b7  you are here"; color: var(--tv-gold); font-weight: 500; }
 html.bv-tv #tvHintOv { bottom: 0; padding: 12px var(--tv-safe-x) var(--tv-safe-y); background: rgba(16, 14, 12, 0.96); border-top: 1px solid rgba(232, 179, 75, 0.35); }
 html.bv-tv #overviewView #ovScroll { padding-bottom: 96px; }
+/* The 3D shelf prints the title big under the plank itself; the small caption would sit on top of the cover art. */
+html.bv-tv:has(#shelf.shelf-3d) #tvCaption { display: none; }

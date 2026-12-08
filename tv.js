@@ -517,11 +517,25 @@
       paintRail();
     }, 40);
   }
+  /* The rail and the overview take the text sheet down with them; in Sheet mode it comes back once the reader does. */
+  function sheetBack() {
+    if (pref.text !== "sheet") return;
+    setTimeout(function () {
+      var en = eng();
+      if (!en || document.body.classList.contains("shelf-open") || pref.text !== "sheet") return;
+      var sh = document.getElementById("sheet"), ov = document.getElementById("overviewView");
+      if ((sh && sh.classList.contains("open")) || (ov && !ov.hidden)) return;
+      var ts = document.getElementById("textSheet");
+      if (ts && ts.classList.contains("open")) return;
+      try { en.setTextMode("sheet"); en.openText(); } catch (e5) {}
+    }, 700);
+  }
   function closeRail() {
     var e = eng();
     if (e && e.pagesOpen && e.pagesOpen()) e.togglePages();
     mode = "read";
     root.classList.remove("tv-rail");
+    sheetBack();
   }
 
   /* ---- View All Spreads (the full overview), by remote ----
@@ -567,6 +581,7 @@
     root.classList.remove("tv-ov");
     mode = "read";
     dropPageFocus(); setTimeout(dropPageFocus, 150);
+    sheetBack();
   }
   function ovMove(key) {
     var cards = ovCardList();
@@ -602,6 +617,7 @@
       root.classList.remove("tv-ov");
       mode = "read";
       dropPageFocus(); setTimeout(dropPageFocus, 150);
+      sheetBack();
     }, 90);
   }
 
@@ -766,6 +782,7 @@
         root.classList.remove("tv-rail");
         mode = "read";
         dropPageFocus();
+        sheetBack();
         e.preventDefault();
         e.stopPropagation();
         return;
