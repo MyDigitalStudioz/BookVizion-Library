@@ -798,11 +798,15 @@
     if (fired) return;
     fired = true;
     window.__bvShelfReadyAt = Math.round(performance.now());
+    try { console.info("BVTIMING shelfReady " + window.__bvShelfReadyAt + " dcl=" + Math.round((performance.getEntriesByType("navigation")[0] || {}).domContentLoadedEventEnd || 0)); } catch (e0) {}
     setTimeout(function () { if (window.__bvPreloadPlates) window.__bvPreloadPlates(); }, 700);
     try { if (window.BookVizionAndroid && window.BookVizionAndroid.shelfReady) window.BookVizionAndroid.shelfReady(); } catch (err) {}
   }
+  var seen = {};
+  function seenLog(k) { if (!seen[k]) { seen[k] = 1; try { console.info("BVTIMING " + k + " " + Math.round(performance.now())); } catch (e1) {} } }
   function ready() {
     if (!document.body || !document.body.classList.contains("shelf-open")) return false;
+    seenLog("shelfOpen");
     var row = document.querySelector("#shelfRows .shelfRow");
     if (!row) return false;
     var box = row.getBoundingClientRect();
