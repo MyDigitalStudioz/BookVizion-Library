@@ -224,7 +224,8 @@
       e.setTextMode("onart");
     } else if (pref.text === "sheet") {
       e.setTextMode("sheet");
-      e.openText();
+      /* the sheet belongs to a book that is open; changing the setting from the shelf must not throw it over the covers */
+      if (!document.body.classList.contains("shelf-open")) e.openText();
     } else {
       e.setTextMode("sheet");
       e.closeText();
@@ -890,6 +891,19 @@
     bumpHint();
     armShowcase();
     if (e && pref.text === "onart") e.setTextMode("onart");
+    /* Page text: Sheet. The sheet opens with the book (it follows the pages as they turn) and goes with the shelf; On art is a mode the engine keeps for itself; Off is art only. */
+    if (window.MutationObserver) {
+      var wasShelf = document.body.classList.contains("shelf-open");
+      new MutationObserver(function () {
+        var nowShelf = document.body.classList.contains("shelf-open");
+        if (nowShelf === wasShelf) return;
+        wasShelf = nowShelf;
+        var en = eng();
+        if (!en) return;
+        if (nowShelf) { try { en.closeText(); } catch (e3) {} }
+        else if (pref.text === "sheet") setTimeout(function () { if (!document.body.classList.contains("shelf-open") && pref.text === "sheet") { try { en.setTextMode("sheet"); en.openText(); } catch (e4) {} } }, 900);
+      }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    }
   }
   window.addEventListener("bv-engine-ready", boot);
   var tries = 0;
