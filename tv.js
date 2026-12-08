@@ -435,6 +435,50 @@
   }
   function closeInfo() { root.classList.remove("tv-info"); mode = "shelf"; }
 
+  /* ---- Reader chrome in the D-pad path ----
+     Up from the page area enters "chrome": a gold ring on the Bookshelf (|||) button, Left/Right walk zoom (magnifier) <- shelf -> gear,
+     Select activates, Down or Back hands focus back to the page. The gear is native (the wrapper's view), so reaching it calls the wrapper
+     bridge; the wrapper hands focus back through window.__bvGearReturn. On an older wrapper without the bridge the gear is simply skipped. */
+  var chromeIndex = 1;
+  function gearBridge() { return !!(window.BookVizionAndroid && typeof window.BookVizionAndroid.focusGear === "function"); }
+  function chromeItems() {
+    var list = [];
+    var z = document.getElementById("zoomBtn"), sb = document.getElementById("shelfBtn");
+    if (z) list.push({ id: "zoom", el: z });
+    if (sb) list.push({ id: "shelf", el: sb });
+    if (gearBridge()) list.push({ id: "gear", el: null });
+    return list;
+  }
+  function chromeIdxOf(id) { var l = chromeItems(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return i; return 0; }
+  function paintChrome() {
+    var list = chromeItems();
+    if (chromeIndex > list.length - 1) chromeIndex = list.length - 1;
+    if (chromeIndex < 0) chromeIndex = 0;
+    list.forEach(function (it, i) { if (it.el) it.el.classList.toggle("tv-ring", i === chromeIndex); });
+    root.classList.add("tv-chrome");
+    if (window.__bvChromeTimer) { clearTimeout(window.__bvChromeTimer); window.__bvChromeTimer = null; }
+  }
+  function clearChromeRing() {
+    chromeItems().forEach(function (it) { if (it.el) it.el.classList.remove("tv-ring"); });
+  }
+  function enterChrome() {
+    chromeIndex = chromeIdxOf("shelf");
+    mode = "chrome";
+    paintChrome();
+  }
+  function exitChrome() {
+    clearChromeRing();
+    mode = "read";
+    showChrome();
+  }
+  function zoomIsUp() { var e = eng(); return !!(e && e.zoomOpen && e.zoomOpen()); }
+  window.__bvGearReturn = function (how) {
+    if (document.body.classList.contains("shelf-open")) return "no";
+    if (how === "left") { chromeIndex = chromeIdxOf("shelf"); mode = "chrome"; paintChrome(); }
+    else exitChrome();
+    return "yes";
+  };
+
   function railButtons() { return Array.prototype.slice.call(document.querySelectorAll("#strip .tcard")); }
   function paintRail() {
     var buttons = railButtons();
@@ -511,6 +555,17 @@
           if (act === "back" && (mode === "panel" || mode === "exit")) {
             backOneLevel();
             return "panel";
+          }
+          if (act === "back" && zoomIsUp()) {
+            eng().zoomClose();
+            chromeIndex = chromeIdxOf("zoom");
+            mode = "chrome";
+            paintChrome();
+            return "zoom";
+          }
+          if (act === "back" && mode === "chrome") {
+            exitChrome();
+            return "chrome";
           }
           return typeof fn === "function" ? fn(act) : "noop";
         };
@@ -631,7 +686,50 @@
       e.stopPropagation();
       return;
     }
+    if (zoomIsUp()) {
+      mode = "zoom";
+      var ez = eng();
+      if (e.key === "Enter") { if (!e.repeat) ez.zoomStep(); }
+      else if (e.key === "ArrowRight") ez.zoomNudge(-90, 0);
+      else if (e.key === "ArrowLeft") ez.zoomNudge(90, 0);
+      else if (e.key === "ArrowDown") ez.zoomNudge(0, -90);
+      else if (e.key === "ArrowUp") ez.zoomNudge(0, 90);
+      else if (isBackKey(e)) { ez.zoomClose(); chromeIndex = chromeIdxOf("zoom"); mode = "chrome"; paintChrome(); }
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (mode === "chrome") {
+      var items = chromeItems();
+      var cur = items[chromeIndex];
+      if (e.key === "ArrowLeft") { chromeIndex = Math.max(0, chromeIndex - 1); paintChrome(); }
+      else if (e.key === "ArrowRight") {
+        if (chromeIndex < items.length - 1) {
+          chromeIndex++;
+          paintChrome();
+          if (items[chromeIndex].id === "gear") {
+            clearChromeRing();
+            try { window.BookVizionAndroid.focusGear(); } catch (err2) {}
+          }
+        }
+      }
+      else if (e.key === "Enter") {
+        if (!e.repeat && cur && cur.el) {
+          clearChromeRing();
+          cur.el.click();
+          if (cur.id === "zoom") { mode = "zoom"; }
+          else { mode = "read"; }
+        }
+      }
+      else if (e.key === "ArrowDown" || isBackKey(e)) { exitChrome(); }
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     mode = "read";
+    if (e.key === "ArrowUp") { enterChrome(); e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === "ArrowDown") { openRail(); e.preventDefault(); e.stopPropagation(); }
     else if (isBackKey(e)) {
       var e2 = eng();

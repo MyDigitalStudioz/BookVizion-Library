@@ -16312,6 +16312,11 @@
       slideSec: function () { return slideSec; },
       setShelfView: setShelfView,
       shelfView: function () { return shelfViewMode; },
+      // TV remote hooks for the zoom dialog (magnifier): zoomStep cycles 1.5x steps then back to fit; zoomNudge pans while zoomed.
+      zoomOpen: function () { return !!zoomIsOpen; },
+      zoomStep: function () { if (!zoomIsOpen) return; if (zoomScale >= 3.9) { zoomTX = 0; zoomTY = 0; setZoomScale(1); } else setZoomScale(zoomScale * 1.5); },
+      zoomNudge: function (dx, dy) { if (!zoomIsOpen || zoomScale <= 1.001) return; zoomTX += dx; zoomTY += dy; clampZoomPan(); applyZoom(); },
+      zoomClose: function () { closeZoomView(); },
       // TV remote hooks for the 3D shelf (the 3D view has its own keys for a keyboard, but tv.js owns the D-pad on the shelf).
       s3Step: function (d) { if (shelfViewMode !== "3d" || s3DetailOpen) return; s3GoTo(s3Focus + d); },
       s3Open: function () { var en = s3Entries[s3Focus]; if (shelfViewMode === "3d" && en) openShelfBook(en.id); },

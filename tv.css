@@ -235,6 +235,13 @@ html.bv-tv .sbookOpen:focus { outline: none; }
 html.bv-tv.tv-simple .sbook,
 html.bv-tv.tv-simple .sbook.tv-focus { filter: none; }
 
+/* Reader chrome focus: the same gold ring language as the shelf covers. */
+html.bv-tv .tv-ring {
+  outline: none !important;
+  box-shadow: 0 0 0 3px #1a1612, 0 0 0 6px var(--tv-gold), 0 0 14px rgba(232, 179, 75, 0.5) !important;
+}
+html.bv-tv.tv-reading.tv-chrome #zoomBtn { opacity: 1; visibility: visible; }
+
 /* Review tools stay in the file. TV just doesn't show them. */
 html.bv-tv #listenBtn,
 html.bv-tv #compareBtn,
