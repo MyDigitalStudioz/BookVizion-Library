@@ -51,7 +51,7 @@
     return n;
   }
 
-  var APP_ICON = "assets/bookvizion-icon-v2-charcoal.png";
+  var APP_ICON = "assets/bookvizion-icon-v2-charcoal-128.png";   // 128 px copy: the 48 px lockup icon used to pull the 1.1 MB original
   var settingsBtn = el("button", "");
   settingsBtn.id = "tvSettingsBtn";
   settingsBtn.type = "button";
@@ -775,6 +775,34 @@
     if (tries++ < 80) setTimeout(waitEngine, 50);
   }
   waitEngine();
+})();
+
+/* Shelf-ready signal for the Fire TV wrapper (1.0.9+): its native loading screen stays up until the shelf is on screen with its covers.
+   The wrapper exposes window.BookVizionAndroid.shelfReady(); on any other host this is a no-op. Fires once, with a 12 s ceiling. */
+(function () {
+  var fired = false, started = performance.now();
+  function fire() {
+    if (fired) return;
+    fired = true;
+    window.__bvShelfReadyAt = Math.round(performance.now());
+    try { if (window.BookVizionAndroid && window.BookVizionAndroid.shelfReady) window.BookVizionAndroid.shelfReady(); } catch (err) {}
+  }
+  function ready() {
+    if (!document.body || !document.body.classList.contains("shelf-open")) return false;
+    var row = document.querySelector("#shelfRows .shelfRow");
+    if (!row) return false;
+    var box = row.getBoundingClientRect();
+    if (box.width < 8 || box.height < 8) return false;
+    var imgs = document.querySelectorAll("#shelfRows .sbook img");
+    if (!imgs.length) return false;
+    for (var i = 0; i < imgs.length; i++) if (!(imgs[i].complete && imgs[i].naturalWidth)) return false;
+    return true;
+  }
+  (function poll() {
+    if (fired) return;
+    if (ready() || performance.now() - started > 12000 + 0 && document.body && document.body.classList.contains("shelf-open")) { requestAnimationFrame(function () { requestAnimationFrame(fire); }); return; }
+    setTimeout(poll, 120);
+  })();
 })();
 
 /* TEMP-DIAG (2026-12-08) */
