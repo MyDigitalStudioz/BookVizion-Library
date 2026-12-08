@@ -46,6 +46,7 @@
 
   /* Backdrop picker: fetch and decode the five plates once the shelf is up, so the picker opens with its pictures already there instead of five empty frames that fill in one by one. References are kept so the decoded bitmaps stay warm. */
   var plateKeep = [];
+  window.__bvPreloadPlates = preloadPlates;
   function preloadPlates() {
     PLATE_KEYS.forEach(function (k) {
       var im = new Image();
@@ -797,7 +798,7 @@
     if (fired) return;
     fired = true;
     window.__bvShelfReadyAt = Math.round(performance.now());
-    setTimeout(preloadPlates, 700);
+    setTimeout(function () { if (window.__bvPreloadPlates) window.__bvPreloadPlates(); }, 700);
     try { if (window.BookVizionAndroid && window.BookVizionAndroid.shelfReady) window.BookVizionAndroid.shelfReady(); } catch (err) {}
   }
   function ready() {
