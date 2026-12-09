@@ -526,3 +526,21 @@ html.bv-tv #tvHintOv { bottom: 0; padding: 12px var(--tv-safe-x) var(--tv-safe-y
 html.bv-tv #overviewView #ovScroll { padding-bottom: 96px; }
 /* The 3D shelf prints the title big under the plank itself; the small caption would sit on top of the cover art. */
 html.bv-tv:has(#shelf.shelf-3d) #tvCaption { display: none; }
+
+/* Santa's gutter bleed. Every page of The Night I Met Santa carries 9 pt of bleed on all four sides, including the gutter side, so the
+   two halves of a painting overlap by 45 px (of 1600) and the strip is drawn twice at the centre seam. Print trims it; the screen
+   does not. Where two pages sit side by side, each drops half of the overlap at its gutter edge (22.5 px = 1.406%) and the same
+   fraction off its top and bottom so the page keeps its square shape: the halves meet as one continuous painting. Lone pages
+   (the covers) are not cropped. Applies to Santa only; no other book's art has an overlap. */
+html.bv-tv[data-bv-book="the-night-i-met-santa"] #book:has(#baseR:not([style*="display: none"])) #baseL img {
+  object-fit: fill; object-view-box: inset(0.703% 1.406% 0.703% 0);
+}
+html.bv-tv[data-bv-book="the-night-i-met-santa"] #book:has(#baseL:not([style*="display: none"])) #baseR img {
+  object-fit: fill; object-view-box: inset(0.703% 0 0.703% 1.406%);
+}
+html.bv-tv[data-bv-book="the-night-i-met-santa"] #zoomContent img:first-child:not(:last-child) {
+  object-fit: fill; object-view-box: inset(0.703% 1.406% 0.703% 0);
+}
+html.bv-tv[data-bv-book="the-night-i-met-santa"] #zoomContent img:last-child:not(:first-child) {
+  object-fit: fill; object-view-box: inset(0.703% 0 0.703% 1.406%);
+}

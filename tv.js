@@ -921,6 +921,18 @@
         else if (pref.text === "sheet") setTimeout(function () { if (!document.body.classList.contains("shelf-open") && pref.text === "sheet") { try { en.setTextMode("sheet"); en.openText(); } catch (e4) {} } }, 900);
       }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     }
+    /* html[data-bv-book] names the open book, so tv.css can treat a book whose page art carries its own gutter bleed (Santa) differently. */
+    function syncBookAttr() {
+      var en = eng(), id = "";
+      try { id = (en && en.currentId && en.currentId()) || ""; } catch (e4) {}
+      if (document.documentElement.getAttribute("data-bv-book") !== id) document.documentElement.setAttribute("data-bv-book", id);
+    }
+    syncBookAttr();
+    if (window.MutationObserver) {
+      var ctr = document.getElementById("counter");
+      if (ctr) new MutationObserver(syncBookAttr).observe(ctr, { childList: true, characterData: true, subtree: true });
+      new MutationObserver(syncBookAttr).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    }
   }
   window.addEventListener("bv-engine-ready", boot);
   var tries = 0;
