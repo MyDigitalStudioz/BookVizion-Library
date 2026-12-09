@@ -236,6 +236,9 @@ html.bv-tv .sbook.tv-focus .covWrap::after {
   pointer-events: none;
 }
 html.bv-tv .sbookOpen:focus { outline: none; }
+/* The engine's remote-focus outline (.sbookOpen.bvRemote: 3px gold, 4px offset) is drawn on the invisible button box, which does not move with the lifted, scaled cover: it showed as a square gold stroke offset down-right of the art. TV draws its own ring on the cover (.covWrap), so the button's outline goes. */
+html.bv-tv .sbookOpen.bvRemote { outline: none !important; }
+
 html.bv-tv.tv-simple .sbook,
 html.bv-tv.tv-simple .sbook.tv-focus { filter: none; }
 
@@ -488,7 +491,7 @@ html.bv-tv #textSheet .tblockText { font-size: 22px; line-height: 1.5; }
 html.bv-tv #textSheet .tblockHead { font-size: 13px; letter-spacing: 0.14em; margin-bottom: 6px; }
 html.bv-tv[data-tv-tsize="large"] #textSheet .tblockText { font-size: 28px; }
 html.bv-tv[data-tv-tsize="xl"] #textSheet .tblockText { font-size: 34px; }
-html.bv-tv #textSheet { max-height: 66vh; }
+html.bv-tv #textSheet { max-height: 45vh; }
 html.bv-tv #textSheet #textBody { padding: 12px 64px 22px; gap: 28px; }
 
 /* View All Spreads on the remote: a gold ring on the focused card, hints at the foot, the touch-only controls kept out of the way. */
