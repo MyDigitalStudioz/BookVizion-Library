@@ -701,6 +701,11 @@
             paintChrome();
             return "zoom";
           }
+          if (act === "back" && !document.body.classList.contains("shelf-open") && (function () { var r = document.getElementById("sheet"); return !!(r && r.classList.contains("open")); })()) {
+            /* the wrapper sends Back through here, not as a key: with the page rail up it closes the rail and nothing else */
+            closeRail();
+            return "rail";
+          }
           if (act === "back" && sheetOpenNow()) {
             closeSheetTv();
             if (mode === "chrome") exitChrome();
