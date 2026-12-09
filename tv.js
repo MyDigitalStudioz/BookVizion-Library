@@ -457,7 +457,9 @@
   function gearBridge() { return !!(window.BookVizionAndroid && typeof window.BookVizionAndroid.focusGear === "function"); }
   function chromeItems() {
     var list = [];
-    var z = document.getElementById("zoomBtn"), sb = document.getElementById("shelfBtn");
+    var z = document.getElementById("zoomBtn"), sb = document.getElementById("shelfBtn"), tb = document.getElementById("textBtn");
+    /* the header Text button is part of the remote path in Sheet mode: a true toggle, with its own gold ring */
+    if (pref.text === "sheet" && tb && !tb.hidden) list.push({ id: "text", el: tb });
     if (z) list.push({ id: "zoom", el: z });
     if (sb) list.push({ id: "shelf", el: sb });
     if (gearBridge()) list.push({ id: "gear", el: null });
@@ -517,9 +519,25 @@
       paintRail();
     }, 40);
   }
-  /* The rail and the overview take the text sheet down with them; in Sheet mode it comes back once the reader does. */
+  /* Sheet state for this book session. sheetWant is true while the sheet is meant to be up: set when it opens (with the book, or from the Text button) and cleared only when Jon closes it himself (Text button, X, Back, swipe). The rail, the overview and the shelf take it down without clearing it, so it comes back after them only if it was open when he left, and a sheet he closed stays closed across page turns and jumps until the next book opens. */
+  var sheetWant = false;
+  function sheetOpenNow() {
+    var ts = document.getElementById("textSheet");
+    return !!(ts && ts.classList.contains("open") && !document.body.classList.contains("shelf-open"));
+  }
+  function closeSheetTv() { var en = eng(); try { if (en && en.closeText) en.closeText(); } catch (e6) {} dropPageFocus(); setTimeout(dropPageFocus, 150); }
+  /* Up/Down inside the open sheet scroll its text; true when the key was used (the sheet overflows and has room that way) */
+  function sheetScroll(dir) {
+    var tb = document.getElementById("textBody");
+    if (!tb || tb.scrollHeight <= tb.clientHeight + 2) return false;
+    if (dir < 0 && tb.scrollTop <= 1) return false;
+    if (dir > 0 && tb.scrollTop + tb.clientHeight >= tb.scrollHeight - 1) return false;
+    tb.scrollTop += dir * Math.max(60, Math.round(tb.clientHeight * 0.6));
+    return true;
+  }
+  /* The rail and the overview take the text sheet down with them; in Sheet mode it comes back once the reader does, if it was open. */
   function sheetBack() {
-    if (pref.text !== "sheet") return;
+    if (pref.text !== "sheet" || !sheetWant) return;
     setTimeout(function () {
       var en = eng();
       if (!en || document.body.classList.contains("shelf-open") || pref.text !== "sheet") return;
@@ -682,6 +700,11 @@
             mode = "chrome";
             paintChrome();
             return "zoom";
+          }
+          if (act === "back" && sheetOpenNow()) {
+            closeSheetTv();
+            if (mode === "chrome") exitChrome();
+            return "text";
           }
           if (act === "back" && mode === "chrome") {
             exitChrome();
@@ -859,6 +882,9 @@
           }
         }
       }
+      else if (e.key === "Enter" && cur && cur.id === "text") {
+        if (!e.repeat) { cur.el.click(); dropPageFocus(); setTimeout(dropPageFocus, 150); paintChrome(); }
+      }
       else if (e.key === "Enter") {
         if (!e.repeat && cur && cur.el) {
           clearChromeRing();
@@ -867,6 +893,7 @@
           else { mode = "read"; }
         }
       }
+      else if (isBackKey(e) && sheetOpenNow()) { closeSheetTv(); exitChrome(); }
       else if (e.key === "ArrowDown" || isBackKey(e)) { exitChrome(); }
       else return;
       e.preventDefault();
@@ -874,6 +901,8 @@
       return;
     }
     mode = "read";
+    if ((e.key === "ArrowUp" || e.key === "ArrowDown") && sheetOpenNow() && sheetScroll(e.key === "ArrowDown" ? 1 : -1)) { e.preventDefault(); e.stopPropagation(); return; }
+    if (isBackKey(e) && sheetOpenNow()) { closeSheetTv(); e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === "ArrowUp") { enterChrome(); e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === "ArrowDown") { openRail(); e.preventDefault(); e.stopPropagation(); }
     else if (isBackKey(e)) {
@@ -918,9 +947,24 @@
         var en = eng();
         if (!en) return;
         if (nowShelf) { try { en.closeText(); } catch (e3) {} }
-        else if (pref.text === "sheet") setTimeout(function () { if (!document.body.classList.contains("shelf-open") && pref.text === "sheet") { try { en.setTextMode("sheet"); en.openText(); } catch (e4) {} } }, 900);
+        else if (pref.text === "sheet") { sheetWant = true; setTimeout(function () { if (!document.body.classList.contains("shelf-open") && pref.text === "sheet" && sheetWant) { try { en.setTextMode("sheet"); en.openText(); } catch (e4) {} } }, 900); }
       }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     }
+    /* Track how the sheet closed: by Jon (Text button, X, Back, swipe) it stays closed for the book session; taken down by the rail, overview or shelf it is remembered as wanted. */
+    var tsEl = document.getElementById("textSheet"), tsBody = document.getElementById("textBody"), tsWasOpen = false;
+    if (tsEl && window.MutationObserver) {
+      new MutationObserver(function () {
+        var open = tsEl.classList.contains("open");
+        if (open === tsWasOpen) return;
+        tsWasOpen = open;
+        if (open) { sheetWant = true; return; }
+        var sh = document.getElementById("sheet");
+        var system = document.body.classList.contains("shelf-open") || (sh && sh.classList.contains("open")) || ovIsOpen() || pref.text !== "sheet";
+        if (!system) sheetWant = false;
+      }).observe(tsEl, { attributes: true, attributeFilter: ["class"] });
+    }
+    /* a turned page shows its own text from the top */
+    if (tsBody && window.MutationObserver) new MutationObserver(function () { tsBody.scrollTop = 0; }).observe(tsBody, { childList: true });
     /* html[data-bv-book] names the open book, so tv.css can treat a book whose page art carries its own gutter bleed (Santa) differently. */
     function syncBookAttr() {
       var en = eng(), id = "";
