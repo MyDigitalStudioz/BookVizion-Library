@@ -2,7 +2,7 @@
    Page URLs are stamped ?v=<content hash>; `text` is the book's own text layer; `textBaked` books already carry their text in the art. */
 window.__BV_TV_PAGES = {
  "covers": {
-  "helping-paws": "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/00-cover.jpg?v=ef95ccb1",
+  "helping-paws": "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/00-cover.jpg?v=29c64de3",
   "marmalade": "https://mydigitalstudioz.github.io/Marmalade-The-Hero/flipbook/clean-images/01-front-gold.jpg?v=b01eb55b",
   "harlows-accidental-journey": "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book1/01-front.jpg?v=0da9b33b",
   "the-night-i-met-santa": "https://mydigitalstudioz.github.io/3D-Flip-BookVizon/shelf/santa/01.jpg?v=3099fb22"
@@ -224,11 +224,11 @@ window.__BV_TV_PAGES = {
   }
  },
  "helping-paws": [
-  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/00-cover.jpg?v=ef95ccb1",
+  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/00-cover.jpg?v=29c64de3",
   "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/flyleaf.jpg?v=cdc5343f",
-  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/bookend.jpg?v=c7e4ea9b",
-  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/legal.jpg?v=00cbfbfb",
-  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/intro.jpg?v=d1ca7861",
+  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/bookend.jpg?v=8279ba2b",
+  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/legal.jpg?v=898f8e27",
+  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/intro.jpg?v=a70a1853",
   "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/01-spread-01-L.jpg?v=a155e9ed",
   "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/02-spread-01-R.jpg?v=287da976",
   "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/04-spread-02-L.jpg?v=abf17b6f",
@@ -247,8 +247,8 @@ window.__BV_TV_PAGES = {
   "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/18-spread-08-R.jpg?v=bac8da56",
   "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/19-spread-09-L.jpg?v=632bc099",
   "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/20-spread-09-R.jpg?v=2c7bb8fe",
-  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/21-spread-10-L.jpg?v=86a53584",
-  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/22-spread-10-R.jpg?v=7b22d518",
+  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/21-spread-10-L.jpg?v=4ee4c83c",
+  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/22-spread-10-R.jpg?v=1b06ea93",
   "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/23-spread-11-L.jpg?v=82bd575e",
   "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/24-spread-11-R.jpg?v=3d21970c",
   "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/25-spread-12-L.jpg?v=22abf7df",
@@ -259,11 +259,11 @@ window.__BV_TV_PAGES = {
   "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/30-spread-14-R.jpg?v=45f395ae",
   "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/31-spread-15-L.jpg?v=34380fb0",
   "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/32-spread-15-R.jpg?v=8c488694",
-  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/end-note.jpg?v=50deb529",
-  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/end-image.jpg?v=9bc3bcb4",
-  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/bookend.jpg?v=c7e4ea9b",
+  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/end-note.jpg?v=9a761744",
+  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/end-image.jpg?v=0ff97749",
+  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/bookend.jpg?v=8279ba2b",
   "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/flyleaf.jpg?v=cdc5343f",
-  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/03-back-cover.jpg?v=1ad1fc4a"
+  "https://mydigitalstudioz.github.io/Harlows-Helping-Paws/flipbook/shelf/book2-spreads/03-back-cover.jpg?v=04cedc79"
  ],
  "marmalade": [
   "https://mydigitalstudioz.github.io/Marmalade-The-Hero/flipbook/clean-images/01-front-gold.jpg?v=b01eb55b",
