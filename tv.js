@@ -525,6 +525,7 @@
     var sheet = document.getElementById("textSheet");
     var body = document.getElementById("textBody");
     if (!sheet || !body) return;
+    if (sheet.parentNode !== document.body) document.body.appendChild(sheet);
     var cap = window.innerHeight * 0.62;
     var chromeH = 0;
     var kids = sheet.children;
@@ -539,13 +540,6 @@
     var hint = document.getElementById("tvHintRead");
     var visible = window.innerHeight;
     if (window.visualViewport && window.visualViewport.height) visible = Math.min(visible, window.visualViewport.height);
-    /* The sheet is position:fixed, but a transformed ancestor on the TV makes that stick to a box taller than the screen, so the fold lands below the picture. Lift it until its bottom sits on the visible bottom. */
-    var sheetBox = sheet.getBoundingClientRect();
-    if (sheetBox.bottom > visible + 1 && sheetBox.height > 1) {
-      var curBottom = parseFloat(sheet.style.bottom) || 0;
-      sheet.style.bottom = (curBottom + (sheetBox.bottom - visible)) + "px";
-      sheetBox = sheet.getBoundingClientRect();
-    }
     var viewBottom = visible;
     if (hint && window.getComputedStyle(hint).display !== "none") {
       var hr = hint.getBoundingClientRect();
@@ -579,19 +573,6 @@
       if (next >= cur - 0.5) break;
       body.style.maxHeight = next + "px";
     }
-    try {
-      console.log("BVFOLD " + JSON.stringify({
-        ih: window.innerHeight,
-        vh: window.visualViewport ? window.visualViewport.height : 0,
-        chromeH: Math.round(chromeH),
-        contentMax: Math.round(contentMax),
-        max: body.style.maxHeight,
-        client: body.clientHeight,
-        scroll: body.scrollHeight,
-        top: Math.round(body.getBoundingClientRect().top),
-        viewBottom: Math.round(viewBottom)
-      }));
-    } catch (eFold) {}
   }
 
   function railButtons() { return Array.prototype.slice.call(document.querySelectorAll("#strip .tcard")); }

@@ -545,7 +545,8 @@ html.bv-tv #textSheet .tblockHead { font-size: 13px; letter-spacing: 0.14em; mar
 html.bv-tv[data-tv-tsize="large"] #textSheet .tblockText { font-size: 28px; }
 html.bv-tv[data-tv-tsize="xl"] #textSheet .tblockText { font-size: 34px; }
 /* 62vh leaves the spread visible above the sheet at every text size. tv.js then pulls #textBody up to the reader hint and to a line boundary, so the fold never cuts a glyph and the hint does not sit on a line. Overflow on #textBody stays the engine's overflow-y:auto. */
-html.bv-tv #textSheet { max-height: 62vh; }
+/* Park the sheet on the body. Inside #viewer a transformed ancestor makes position:fixed stick to a box that hangs below the picture, and the fold cuts a line off the screen. */
+html.bv-tv #textSheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-height: 62vh; }
 html.bv-tv #textSheet #textBody { padding: 12px 64px 22px; gap: 28px; min-height: 0; }
 
 /* View All Spreads on the remote: a gold ring on the focused card, hints at the foot, the touch-only controls kept out of the way. */
