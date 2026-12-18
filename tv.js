@@ -502,7 +502,25 @@
       if (window.BookVizionAndroid && window.BookVizionAndroid.setOnShelf) window.BookVizionAndroid.setOnShelf(onShelf);
     } catch (eGear) {}
   }
-  /* The sheet cap is 62vh. After the body is capped, any line that straddles the fold is pushed below it, so the last visible line is whole. #textBody keeps overflow-y:auto. */
+  /* One rect per rendered line. Element.getClientRects() is the whole block, so a straddling paragraph would be thrown out in one piece. */
+  function lineRects(el) {
+    var out = [];
+    if (!el || !document.createRange) return out;
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+    var node;
+    while ((node = walker.nextNode())) {
+      var text = node.textContent || "";
+      if (!text.length) continue;
+      var range = document.createRange();
+      range.setStart(node, 0);
+      range.setEnd(node, text.length);
+      var rects = range.getClientRects();
+      for (var i = 0; i < rects.length; i++) out.push(rects[i]);
+      range.detach();
+    }
+    return out;
+  }
+  /* The sheet cap is 62vh. The fold is the body edge, and never below the reader hint, so the hint does not sit on a line. Any line that straddles that fold is pushed fully below it. Runs again when the page text arrives and when Noto Serif finishes swapping in, because the first measure is often the fallback face. #textBody keeps overflow-y:auto. */
   function snapTextFold() {
     var sheet = document.getElementById("textSheet");
     var body = document.getElementById("textBody");
@@ -519,27 +537,39 @@
     var padB = parseFloat(cs.paddingBottom) || 0;
     var border = parseFloat(window.getComputedStyle(sheet).borderTopWidth) || 0;
     var hint = document.getElementById("tvHintRead");
-    var hintH = 0;
-    if (hint && window.getComputedStyle(hint).display !== "none") hintH = hint.getBoundingClientRect().height;
-    var contentMax = cap - chromeH - border - padT - padB - hintH;
+    var viewBottom = window.innerHeight;
+    if (hint && window.getComputedStyle(hint).display !== "none") {
+      var hr = hint.getBoundingClientRect();
+      if (hr.height > 0 && hr.top > 80) viewBottom = hr.top - 8;
+    }
+    var contentMax = cap - chromeH - border - padT - padB;
     if (!(contentMax > 40)) contentMax = 40;
     body.style.maxHeight = contentMax + "px";
     var blocks = body.querySelectorAll(".tblockText, .tblockHead, .tmuted");
     if (!blocks.length) return;
-    var edge = body.getBoundingClientRect().top + body.clientHeight - padB;
-    var cut = 0;
-    for (var b = 0; b < blocks.length; b++) {
-      var rects = blocks[b].getClientRects();
-      for (var r = 0; r < rects.length; r++) {
-        var box = rects[r];
-        if (box.height < 1) continue;
-        if (box.top < edge - 0.5 && box.bottom > edge + 0.5) {
-          var shrink = edge - box.top;
-          if (shrink > cut) cut = shrink;
+    var guard = 0;
+    while (guard < 6) {
+      guard++;
+      var padEdge = body.getBoundingClientRect().top + body.clientHeight - padB;
+      var edge = padEdge < viewBottom ? padEdge : viewBottom;
+      var cut = padEdge > viewBottom + 0.5 ? (padEdge - viewBottom) : 0;
+      for (var b = 0; b < blocks.length; b++) {
+        var rects = lineRects(blocks[b]);
+        for (var r = 0; r < rects.length; r++) {
+          var box = rects[r];
+          if (box.height < 1) continue;
+          if (box.top < edge - 0.5 && box.bottom > edge + 0.5) {
+            var shrink = edge - box.top + 1;
+            if (shrink > cut) cut = shrink;
+          }
         }
       }
+      if (cut <= 0.5) break;
+      var cur = parseFloat(body.style.maxHeight) || contentMax;
+      var next = Math.max(40, cur - cut);
+      if (next >= cur - 0.5) break;
+      body.style.maxHeight = next + "px";
     }
-    if (cut > 0) body.style.maxHeight = Math.max(40, contentMax - cut) + "px";
   }
 
   function railButtons() { return Array.prototype.slice.call(document.querySelectorAll("#strip .tcard")); }
@@ -1034,8 +1064,12 @@
         if (!system) sheetWant = false;
       }).observe(tsEl, { attributes: true, attributeFilter: ["class"] });
     }
-    /* a turned page shows its own text from the top */
-    if (tsBody && window.MutationObserver) new MutationObserver(function () { tsBody.scrollTop = 0; }).observe(tsBody, { childList: true });
+    /* a turned page shows its own text from the top, then the fold is measured against the lines that just arrived */
+    if (tsBody && window.MutationObserver) new MutationObserver(function () {
+      tsBody.scrollTop = 0;
+      snapTextFold();
+      if (window.requestAnimationFrame) requestAnimationFrame(snapTextFold);
+    }).observe(tsBody, { childList: true });
     /* html[data-bv-book] names the open book, so tv.css can treat a book whose page art carries its own gutter bleed (Santa) differently. */
     function syncBookAttr() {
       var en = eng(), id = "";
@@ -1050,6 +1084,8 @@
     }
   }
   window.addEventListener("resize", function () { snapTextFold(); });
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { snapTextFold(); });
+  if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(function () { snapTextFold(); });
   window.addEventListener("bv-engine-ready", boot);
   var tries = 0;
   function waitEngine() {

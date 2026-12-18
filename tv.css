@@ -544,7 +544,7 @@ html.bv-tv #textSheet .tblockText { font-size: 22px; line-height: 1.5; }
 html.bv-tv #textSheet .tblockHead { font-size: 13px; letter-spacing: 0.14em; margin-bottom: 6px; }
 html.bv-tv[data-tv-tsize="large"] #textSheet .tblockText { font-size: 28px; }
 html.bv-tv[data-tv-tsize="xl"] #textSheet .tblockText { font-size: 34px; }
-/* 62vh leaves the spread visible above the sheet at every text size. tv.js snaps #textBody to a whole number of lines inside that cap, so the fold never cuts a glyph. Overflow on #textBody stays the engine's overflow-y:auto. */
+/* 62vh leaves the spread visible above the sheet at every text size. tv.js then pulls #textBody up to the reader hint and to a line boundary, so the fold never cuts a glyph and the hint does not sit on a line. Overflow on #textBody stays the engine's overflow-y:auto. */
 html.bv-tv #textSheet { max-height: 62vh; }
 html.bv-tv #textSheet #textBody { padding: 12px 64px 22px; gap: 28px; min-height: 0; }
 
