@@ -555,7 +555,7 @@
       guard++;
       var padEdge = body.getBoundingClientRect().top + body.clientHeight - padB;
       var edge = padEdge < viewBottom ? padEdge : viewBottom;
-      var cut = padEdge > viewBottom + 0.5 ? (padEdge - viewBottom) : 0;
+      var cut = 0;
       for (var b = 0; b < blocks.length; b++) {
         var rects = lineRects(blocks[b]);
         for (var r = 0; r < rects.length; r++) {
@@ -569,7 +569,7 @@
       }
       if (cut <= 0.5) break;
       var cur = parseFloat(body.style.maxHeight) || contentMax;
-      var next = Math.max(40, cur - cut);
+      var next = Math.max(0, cur - cut);
       if (next >= cur - 0.5) break;
       body.style.maxHeight = next + "px";
     }
