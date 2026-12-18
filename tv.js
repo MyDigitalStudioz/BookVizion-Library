@@ -15,6 +15,7 @@
   var railRow = 0;
   var holdTimer = null;
   var holdFired = false;
+  var shelfEnterArmed = false;
   var hintTimer = null;
   var readHintTimer = null;
   var showcaseTimer = null;
@@ -1093,8 +1094,9 @@
         if (onSettings) { openPanel(); e.preventDefault(); e.stopPropagation(); return; }
         if (!e.repeat) {
           holdFired = false;
+          shelfEnterArmed = true;
           clearTimeout(holdTimer);
-          holdTimer = setTimeout(function () { holdFired = true; openInfo(); }, 600);
+          holdTimer = setTimeout(function () { holdFired = true; shelfEnterArmed = false; openInfo(); }, 600);
         }
         e.preventDefault();
         e.stopPropagation();
@@ -1170,7 +1172,10 @@
     }
   }
   function onKeyUp(e) {
-    if (e.key !== "Enter" || mode !== "shelf" || onSettings || is3d()) return;
+    if (e.key !== "Enter") return;
+    if (!shelfEnterArmed) return;
+    shelfEnterArmed = false;
+    if (mode !== "shelf" || onSettings || is3d()) return;
     clearTimeout(holdTimer);
     if (holdFired) { e.preventDefault(); e.stopPropagation(); return; }
     var nodes = books();

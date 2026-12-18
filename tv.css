@@ -619,12 +619,18 @@ html.bv-tv #tvHintRail, html.bv-tv #tvHintOv { display: none; }
 html.bv-tv.tv-rail body:has(#sheet.open) #tvHintRail { display: block; z-index: 70; }
 html.bv-tv.tv-ov body:has(#overviewView:not([hidden])) #tvHintOv { display: block; z-index: 70; }
 html.bv-tv #overviewView { z-index: 65; }
-html.bv-tv #overviewView .ovCard { filter: brightness(0.82); }
+html.bv-tv #overviewView .ovCard {
+  opacity: 0.86;
+  filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
 html.bv-tv #overviewView .ovCard.tv-focus {
-  filter: none;
+  opacity: 1;
   border-color: var(--tv-gold);
   transform: scale(1.02);
-  box-shadow: 0 0 0 3px #1a1612, 0 0 0 6px var(--tv-gold), 0 0 14px rgba(232, 179, 75, 0.5);
+  box-shadow: 0 0 0 3px #1a1612, 0 0 0 6px var(--tv-gold) !important;
 }
 html.bv-tv #overviewView .ovStar,
 html.bv-tv #overviewView #ovGear,
