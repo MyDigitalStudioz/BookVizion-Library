@@ -621,18 +621,33 @@
 
     var targetH = availH;
     if (fullScrollH > availH + 1 && lines.length) {
-      for (var iter = 0; iter < 12; iter++) {
-        var nextH = targetH;
-        for (var l = 0; l < lines.length; l++) {
-          var ln = lines[l];
-          /* Any line starting above targetH whose bottom extends past (targetH - 1) straddles or risks clipping descenders. */
-          if (ln.top < targetH - 0.5 && ln.bottom > targetH - 1) {
-            var candidate = Math.floor(ln.top) - 1;
-            if (candidate < nextH) nextH = candidate;
+      /* One-pass exact cut finder (never cascades): pick the largest cutY <= availH aligned to a
+         line's bottom (+1px for descender clearance) where NO line in either column straddles cutY. */
+      var bestClean = 0;
+      for (var c = 0; c < lines.length; c++) {
+        var cutY = Math.ceil(lines[c].bottom) + 1;
+        if (cutY > availH || cutY <= bestClean) continue;
+        var straddles = false;
+        for (var o = 0; o < lines.length; o++) {
+          if (lines[o].top < cutY - 0.5 && lines[o].bottom > cutY + 0.5) {
+            straddles = true;
+            break;
           }
         }
-        if (nextH >= targetH - 0.5 || nextH < 30) break;
-        targetH = nextH;
+        if (!straddles) bestClean = cutY;
+      }
+      if (bestClean > 0) {
+        targetH = bestClean;
+      } else {
+        /* Fallback if two columns are staggered: pull once above the highest line straddling availH. */
+        var cutTop = availH;
+        for (var s = 0; s < lines.length; s++) {
+          if (lines[s].top < availH - 0.5 && lines[s].bottom > availH + 0.5) {
+            var cand = Math.floor(lines[s].top);
+            if (cand > 24 && cand < cutTop) cutTop = cand;
+          }
+        }
+        targetH = cutTop;
       }
     }
 

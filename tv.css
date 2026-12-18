@@ -577,7 +577,7 @@ html.bv-tv #textModePop { display: none !important; }
 @font-face { font-family: "Noto Serif"; font-style: italic; font-weight: 400 700; font-display: swap; src: local("Noto Serif Italic"), url("assets/fonts/noto-serif-italic-latin.woff2") format("woff2"); }
 html.bv-tv #textSheet .tblockText,
 html.bv-tv .artOv .artText { font-family: "Noto Serif", Georgia, "Times New Roman", serif !important; }
-html.bv-tv #textSheet .tblockText { font-size: 22px; line-height: 1.5; }
+html.bv-tv #textSheet .tblockText { font-size: 22px; line-height: 1.58; }
 html.bv-tv #textSheet .tblockHead { font-size: 13px; letter-spacing: 0.14em; margin-bottom: 6px; }
 html.bv-tv[data-tv-tsize="small"] #textSheet .tblockText { font-size: 18px; }
 html.bv-tv[data-tv-tsize="large"] #textSheet .tblockText { font-size: 28px; }
