@@ -85,6 +85,21 @@
   var hintOv = el("p", "tv-hint");
   hintOv.id = "tvHintOv";
   hintOv.textContent = "Arrows choose  \u00b7  Select jump to that spread  \u00b7  Back return to your page";
+  var hintRead = el("p", "tv-hint");
+  hintRead.id = "tvHintRead";
+  hintRead.textContent = "Arrows turn  \u00b7  Select text  \u00b7  Up controls  \u00b7  Down pages  \u00b7  Back shelf";
+  var readBar = el("div", "");
+  readBar.id = "tvReadBar";
+  readBar.setAttribute("role", "toolbar");
+  readBar.setAttribute("aria-label", "Reader controls");
+  var barText = el("button", "tv-bar-btn", "Text");
+  barText.type = "button";
+  barText.id = "tvBarText";
+  var barPause = el("button", "tv-bar-btn", "Pause");
+  barPause.type = "button";
+  barPause.id = "tvBarPause";
+  readBar.appendChild(barText);
+  readBar.appendChild(barPause);
 
   var panel = el("aside", "");
   panel.id = "tvPanel";
@@ -101,6 +116,8 @@
   document.body.appendChild(hintPanel);
   document.body.appendChild(hintRail);
   document.body.appendChild(hintOv);
+  document.body.appendChild(hintRead);
+  document.body.appendChild(readBar);
   document.body.appendChild(panel);
   document.body.appendChild(info);
   document.body.appendChild(exitBox);
@@ -117,6 +134,8 @@
     var simple = e && e.readingMode && e.readingMode() === "simple";
     root.classList.toggle("tv-simple", !!simple);
     root.classList.toggle("tv-reading", document.body && !document.body.classList.contains("shelf-open"));
+    syncGear();
+    snapTextFold();
   }
 
   function bumpHint() {
@@ -437,54 +456,91 @@
   }
   function closeInfo() { root.classList.remove("tv-info"); mode = "shelf"; }
 
-  /* ---- Reader chrome in the D-pad path ----
-     Up from the page area enters "chrome": a gold ring on the Bookshelf (|||) button, Left/Right walk zoom (magnifier) <- shelf -> gear,
-     Select activates, Down or Back hands focus back to the page. The gear is native (the wrapper's view), so reaching it calls the wrapper
-     bridge; the wrapper hands focus back through window.__bvGearReturn. On an older wrapper without the bridge the gear is simply skipped. */
-  var chromeIndex = 1;
-  function gearBridge() { return !!(window.BookVizionAndroid && typeof window.BookVizionAndroid.focusGear === "function"); }
-  function chromeItems() {
-    var list = [];
-    var z = document.getElementById("zoomBtn"), sb = document.getElementById("shelfBtn"), tb = document.getElementById("textBtn");
-    /* the header Text button stays on the chrome row; Select while reading toggles it without walking here */
-    if (tb && !tb.hidden) list.push({ id: "text", el: tb });
-    if (z) list.push({ id: "zoom", el: z });
-    if (sb) list.push({ id: "shelf", el: sb });
-    if (gearBridge()) list.push({ id: "gear", el: null });
-    return list;
+  /* ---- Reader bar ----
+     Up from a page (or from the thumbnail strip) opens one bar and lands on Text.
+     Left/Right stay inside it: Text, then the slideshow Pause. Select activates.
+     Text toggles the sheet and hands focus back to the page. Down or Back also returns to the page.
+     The native gear is shelf-only; this bar never walks to it. */
+  var barIndex = 0;
+  function barItems() { return [{ id: "text", el: barText }, { id: "pause", el: barPause }]; }
+  function paintBar() {
+    var list = barItems();
+    if (barIndex > list.length - 1) barIndex = list.length - 1;
+    if (barIndex < 0) barIndex = 0;
+    list.forEach(function (it, i) { it.el.classList.toggle("tv-focus", i === barIndex); });
+    var e = eng();
+    var paused = !!(e && e.slidePaused && e.slidePaused());
+    barPause.setAttribute("aria-pressed", paused ? "true" : "false");
+    root.classList.add("tv-bar");
   }
-  function chromeIdxOf(id) { var l = chromeItems(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return i; return 0; }
-  function paintChrome() {
-    var list = chromeItems();
-    if (chromeIndex > list.length - 1) chromeIndex = list.length - 1;
-    if (chromeIndex < 0) chromeIndex = 0;
-    list.forEach(function (it, i) { if (it.el) it.el.classList.toggle("tv-ring", i === chromeIndex); });
-    root.classList.add("tv-chrome");
-    if (window.__bvChromeTimer) { clearTimeout(window.__bvChromeTimer); window.__bvChromeTimer = null; }
+  function enterBar() {
+    barIndex = 0;
+    mode = "bar";
+    dropPageFocus();
+    paintBar();
   }
-  function clearChromeRing() {
-    chromeItems().forEach(function (it) { if (it.el) it.el.classList.remove("tv-ring"); });
-  }
-  function enterChrome() {
-    chromeIndex = chromeIdxOf("shelf");
-    mode = "chrome";
-    paintChrome();
-  }
-  function exitChrome() {
-    clearChromeRing();
+  function exitBar() {
+    barItems().forEach(function (it) { it.el.classList.remove("tv-focus"); });
+    root.classList.remove("tv-bar");
     mode = "read";
-    showChrome();
+    dropPageFocus();
+    setTimeout(dropPageFocus, 150);
   }
   function zoomIsUp() { var e = eng(); return !!(e && e.zoomOpen && e.zoomOpen()); }
   function dropPageFocus() { var a = document.activeElement; if (a && a !== document.body && typeof a.blur === "function") a.blur(); }
   window.__bvGearReturn = function (how) {
     if (document.body.classList.contains("shelf-open")) return "no";
-    /* the wrapper just gave the WebView focus back; Chromium may land it on the page-number box, so let go of it (twice: it can land late) */
     dropPageFocus(); setTimeout(dropPageFocus, 150);
-    if (how === "left") { chromeIndex = chromeIdxOf("shelf"); mode = "chrome"; paintChrome(); }
-    else exitChrome();
+    if (how === "left") enterBar();
+    else exitBar();
     return "yes";
   };
+  /* The wrapper hides its gear off the shelf. A wrapper without this call keeps the old always-on gear. */
+  function syncGear() {
+    var onShelf = !!(document.body && document.body.classList.contains("shelf-open"));
+    try {
+      if (window.BookVizionAndroid && window.BookVizionAndroid.setOnShelf) window.BookVizionAndroid.setOnShelf(onShelf);
+    } catch (eGear) {}
+  }
+  /* The sheet cap is 62vh. After the body is capped, any line that straddles the fold is pushed below it, so the last visible line is whole. #textBody keeps overflow-y:auto. */
+  function snapTextFold() {
+    var sheet = document.getElementById("textSheet");
+    var body = document.getElementById("textBody");
+    if (!sheet || !body) return;
+    var cap = window.innerHeight * 0.62;
+    var chromeH = 0;
+    var kids = sheet.children;
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i] === body) continue;
+      chromeH += kids[i].getBoundingClientRect().height;
+    }
+    var cs = window.getComputedStyle(body);
+    var padT = parseFloat(cs.paddingTop) || 0;
+    var padB = parseFloat(cs.paddingBottom) || 0;
+    var border = parseFloat(window.getComputedStyle(sheet).borderTopWidth) || 0;
+    var hint = document.getElementById("tvHintRead");
+    var hintH = 0;
+    if (hint && window.getComputedStyle(hint).display !== "none") hintH = hint.getBoundingClientRect().height;
+    var contentMax = cap - chromeH - border - padT - padB - hintH;
+    if (!(contentMax > 40)) contentMax = 40;
+    body.style.maxHeight = contentMax + "px";
+    var blocks = body.querySelectorAll(".tblockText, .tblockHead, .tmuted");
+    if (!blocks.length) return;
+    var edge = body.getBoundingClientRect().top + body.clientHeight - padB;
+    var cut = 0;
+    for (var b = 0; b < blocks.length; b++) {
+      var rects = blocks[b].getClientRects();
+      for (var r = 0; r < rects.length; r++) {
+        var box = rects[r];
+        if (box.height < 1) continue;
+        if (box.top < edge - 0.5 && box.bottom > edge + 0.5) {
+          var shrink = edge - box.top;
+          if (shrink > cut) cut = shrink;
+        }
+      }
+    }
+    if (cut > 0) body.style.maxHeight = Math.max(40, contentMax - cut) + "px";
+  }
 
   function railButtons() { return Array.prototype.slice.call(document.querySelectorAll("#strip .tcard")); }
   function paintRail() {
@@ -695,9 +751,7 @@
           }
           if (act === "back" && zoomIsUp()) {
             eng().zoomClose();
-            chromeIndex = chromeIdxOf("zoom");
-            mode = "chrome";
-            paintChrome();
+            exitBar();
             return "zoom";
           }
           if (act === "back" && !document.body.classList.contains("shelf-open") && (function () { var r = document.getElementById("sheet"); return !!(r && r.classList.contains("open")); })()) {
@@ -705,14 +759,13 @@
             closeRail();
             return "rail";
           }
+          if (act === "back" && mode === "bar") {
+            exitBar();
+            return "bar";
+          }
           if (act === "back" && sheetOpenNow()) {
             closeSheetTv();
-            if (mode === "chrome") exitChrome();
             return "text";
-          }
-          if (act === "back" && mode === "chrome") {
-            exitChrome();
-            return "chrome";
           }
           return typeof fn === "function" ? fn(act) : "noop";
         };
@@ -734,6 +787,7 @@
     if (isMenuKey(e)) {
       e.preventDefault();
       e.stopPropagation();
+      if (!document.body.classList.contains("shelf-open")) return;
       if (mode === "info") closeInfo();
       openPanel();
       return;
@@ -815,7 +869,14 @@
         return;
       }
       else if (e.key === "ArrowDown") { openOverviewTv(); e.preventDefault(); e.stopPropagation(); return; }
-      else if (isBackKey(e) || e.key === "ArrowUp") closeRail();
+      else if (e.key === "ArrowUp") {
+        closeRail();
+        enterBar();
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      else if (isBackKey(e)) closeRail();
       else return;
       paintRail();
       e.preventDefault();
@@ -866,39 +927,28 @@
       else if (e.key === "ArrowLeft") ez.zoomNudge(90, 0);
       else if (e.key === "ArrowDown") ez.zoomNudge(0, -90);
       else if (e.key === "ArrowUp") ez.zoomNudge(0, 90);
-      else if (isBackKey(e)) { ez.zoomClose(); chromeIndex = chromeIdxOf("zoom"); mode = "chrome"; paintChrome(); }
+      else if (isBackKey(e)) { ez.zoomClose(); exitBar(); }
       else return;
       e.preventDefault();
       e.stopPropagation();
       return;
     }
-    if (mode === "chrome") {
-      var items = chromeItems();
-      var cur = items[chromeIndex];
-      if (e.key === "ArrowLeft") { chromeIndex = Math.max(0, chromeIndex - 1); paintChrome(); }
-      else if (e.key === "ArrowRight") {
-        if (chromeIndex < items.length - 1) {
-          chromeIndex++;
-          paintChrome();
-          if (items[chromeIndex].id === "gear") {
-            clearChromeRing();
-            try { window.BookVizionAndroid.focusGear(); } catch (err2) {}
-          }
-        }
-      }
+    if (mode === "bar") {
+      var items = barItems();
+      var cur = items[barIndex];
+      if (e.key === "ArrowLeft") { barIndex = Math.max(0, barIndex - 1); paintBar(); }
+      else if (e.key === "ArrowRight") { barIndex = Math.min(items.length - 1, barIndex + 1); paintBar(); }
       else if (e.key === "Enter" && cur && cur.id === "text") {
-        if (!e.repeat) { cur.el.click(); dropPageFocus(); setTimeout(dropPageFocus, 150); paintChrome(); }
+        if (!e.repeat) { toggleText(); exitBar(); }
       }
-      else if (e.key === "Enter") {
-        if (!e.repeat && cur && cur.el) {
-          clearChromeRing();
-          cur.el.click();
-          if (cur.id === "zoom") { mode = "zoom"; }
-          else { mode = "read"; }
+      else if (e.key === "Enter" && cur && cur.id === "pause") {
+        if (!e.repeat) {
+          var ep = eng();
+          try { if (ep && ep.toggleSlidePause) ep.toggleSlidePause(); } catch (errPause) {}
+          paintBar();
         }
       }
-      else if (isBackKey(e) && sheetOpenNow()) { closeSheetTv(); exitChrome(); }
-      else if (e.key === "ArrowDown" || isBackKey(e)) { exitChrome(); }
+      else if (e.key === "ArrowDown" || isBackKey(e)) { exitBar(); }
       else return;
       e.preventDefault();
       e.stopPropagation();
@@ -909,7 +959,7 @@
     if (isBackKey(e) && sheetOpenNow()) { closeSheetTv(); e.preventDefault(); e.stopPropagation(); return; }
     /* Select is the Text button: one press raises this spread's sheet, the same press drops it. */
     if (e.key === "Enter" && !e.repeat && toggleText()) { e.preventDefault(); e.stopPropagation(); return; }
-    if (e.key === "ArrowUp") { enterChrome(); e.preventDefault(); e.stopPropagation(); return; }
+    if (e.key === "ArrowUp") { enterBar(); e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === "ArrowDown") { openRail(); e.preventDefault(); e.stopPropagation(); }
     else if (isBackKey(e)) {
       var e2 = eng();
@@ -930,7 +980,9 @@
 
   document.addEventListener("keydown", onKey, true);
   document.addEventListener("keyup", onKeyUp, true);
-  window.addEventListener("bookvizion-menu", function () { openPanel(); });
+  window.addEventListener("bookvizion-menu", function () {
+    if (document.body.classList.contains("shelf-open")) openPanel();
+  });
 
   function boot() {
     if (booted) return;
@@ -952,6 +1004,16 @@
         wasShelf = nowShelf;
         sheetWant = false;
         artFirst();
+        if (nowShelf) {
+          if (mode === "bar") exitBar();
+          mode = "shelf";
+        } else {
+          if (mode === "bar") exitBar();
+          mode = "read";
+          dropPageFocus();
+          setTimeout(dropPageFocus, 150);
+        }
+        applyChrome();
       }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     }
     /* Track how the sheet closed: by Jon (Text button, X, Back, swipe) it stays closed; taken down by the rail or overview it is remembered as wanted. */
@@ -961,7 +1023,12 @@
         var open = tsEl.classList.contains("open");
         if (open === tsWasOpen) return;
         tsWasOpen = open;
-        if (open) { sheetWant = true; return; }
+        if (open) {
+          sheetWant = true;
+          snapTextFold();
+          if (window.requestAnimationFrame) requestAnimationFrame(snapTextFold);
+          return;
+        }
         var sh = document.getElementById("sheet");
         var system = document.body.classList.contains("shelf-open") || (sh && sh.classList.contains("open")) || ovIsOpen();
         if (!system) sheetWant = false;
@@ -982,6 +1049,7 @@
       new MutationObserver(syncBookAttr).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     }
   }
+  window.addEventListener("resize", function () { snapTextFold(); });
   window.addEventListener("bv-engine-ready", boot);
   var tries = 0;
   function waitEngine() {

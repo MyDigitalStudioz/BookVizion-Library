@@ -176,6 +176,56 @@ html.bv-tv body.shelf-open:not(.tv-hide-shelf-hint) #tvHintShelf { display: bloc
 html.bv-tv #tvHintPanel { display: none; }
 html.bv-tv.tv-panel #tvHintPanel { display: block; z-index: 80; }
 html.bv-tv.tv-panel #tvHintShelf { display: none !important; }
+/* Reader hint stays put (the shelf hint dims). It sits above the text sheet so the fold does not cover it. */
+html.bv-tv #tvHintRead { display: none; z-index: 45; }
+html.bv-tv.tv-reading:not(.tv-panel):not(.tv-rail):not(.tv-ov) #tvHintRead { display: block; }
+html.bv-tv.tv-rail #tvHintRead,
+html.bv-tv.tv-ov #tvHintRead,
+html.bv-tv.tv-panel #tvHintRead { display: none !important; }
+
+/* Reader control bar. Text is first. Pause is the slideshow pause. Hidden until Up moves focus here. */
+html.bv-tv #tvReadBar {
+  display: none;
+  position: fixed;
+  z-index: 55;
+  top: var(--tv-safe-y);
+  left: 50%;
+  transform: translateX(-50%);
+  align-items: center;
+  gap: 18px;
+  pointer-events: none;
+}
+html.bv-tv.tv-bar #tvReadBar { display: flex; }
+html.bv-tv.tv-bar #banner { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+html.bv-tv .tv-bar-btn {
+  min-height: 52px;
+  min-width: 132px;
+  padding: 0 22px;
+  border-radius: 10px;
+  border: 2px solid rgba(232, 179, 75, 0.55);
+  background: rgba(16, 14, 12, 0.92);
+  color: #f4f1ea;
+  font: 700 20px/1 Verdana, sans-serif;
+  letter-spacing: 0.04em;
+  pointer-events: auto;
+}
+html.bv-tv .tv-bar-btn.tv-focus {
+  background: var(--tv-gold);
+  border-color: var(--tv-gold);
+  color: var(--tv-ink);
+  box-shadow: 0 0 0 3px #1a1612, 0 0 0 7px var(--tv-gold), 0 0 16px rgba(232, 179, 75, 0.55);
+}
+html.bv-tv .tv-bar-btn[aria-pressed="true"]:not(.tv-focus) {
+  border-color: var(--tv-gold);
+  color: var(--tv-gold);
+}
+
+/* The header Text pill, zoom, bookshelf button, and in-page settings gear are not the reader's remote controls. */
+html.bv-tv body:not(.shelf-open) #textBtn,
+html.bv-tv body:not(.shelf-open) #zoomBtn,
+html.bv-tv body:not(.shelf-open) #shelfBtn,
+html.bv-tv body:not(.shelf-open) #settingsWrap,
+html.bv-tv body:not(.shelf-open) #quickBtn { display: none !important; }
 
 /* Shelf: one plank, four covers. Only the focused cover lifts. */
 html.bv-tv #shelf:not([hidden]) {
@@ -494,8 +544,9 @@ html.bv-tv #textSheet .tblockText { font-size: 22px; line-height: 1.5; }
 html.bv-tv #textSheet .tblockHead { font-size: 13px; letter-spacing: 0.14em; margin-bottom: 6px; }
 html.bv-tv[data-tv-tsize="large"] #textSheet .tblockText { font-size: 28px; }
 html.bv-tv[data-tv-tsize="xl"] #textSheet .tblockText { font-size: 34px; }
-html.bv-tv #textSheet { max-height: 45vh; }
-html.bv-tv #textSheet #textBody { padding: 12px 64px 22px; gap: 28px; }
+/* 62vh leaves the spread visible above the sheet at every text size. tv.js snaps #textBody to a whole number of lines inside that cap, so the fold never cuts a glyph. Overflow on #textBody stays the engine's overflow-y:auto. */
+html.bv-tv #textSheet { max-height: 62vh; }
+html.bv-tv #textSheet #textBody { padding: 12px 64px 22px; gap: 28px; min-height: 0; }
 
 /* View All Spreads on the remote: a gold ring on the focused card, hints at the foot, the touch-only controls kept out of the way. */
 html.bv-tv #tvHintRail, html.bv-tv #tvHintOv { display: none; }
