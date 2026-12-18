@@ -176,13 +176,46 @@ html.bv-tv body.shelf-open:not(.tv-hide-shelf-hint) #tvHintShelf { display: bloc
 html.bv-tv #tvHintPanel { display: none; }
 html.bv-tv.tv-panel #tvHintPanel { display: block; z-index: 80; }
 html.bv-tv.tv-panel #tvHintShelf { display: none !important; }
-/* Reader hint fades after ~4s idle (shown on book open and bar raise) and NEVER renders while the text sheet is open. */
-html.bv-tv #tvHintRead { display: none; z-index: 45; }
-html.bv-tv.tv-reading:not(.tv-panel):not(.tv-rail):not(.tv-ov):not(.tv-sheet-open) #tvHintRead { display: block; }
-html.bv-tv.tv-rail #tvHintRead,
-html.bv-tv.tv-ov #tvHintRead,
-html.bv-tv.tv-panel #tvHintRead,
-html.bv-tv.tv-sheet-open #tvHintRead { display: none !important; }
+
+/* Reader tab. Three glyphs, no words. Quiet on the page art's top edge.
+   While the reader bar is open the tab hides — the bar sits in the same band, and the
+   tab comes back when the bar drops. Not a control: pointer-events stay off, and
+   nothing here is focusable. The text sheet paints above it. The settings panel
+   (z-index 70) covers it where they meet. */
+html.bv-tv #tvReadTab {
+  display: none;
+  position: fixed;
+  z-index: 46;
+  left: 50%;
+  top: 72px;
+  transform: translate(-50%, -42%);
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 0;
+  padding: 7px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(232, 179, 75, 0.4);
+  background: rgba(16, 14, 12, 0.5);
+  color: rgba(232, 179, 75, 0.8);
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+html.bv-tv.tv-reading #tvReadTab { display: flex; }
+html.bv-tv.tv-reading.tv-bar #tvReadTab,
+html.bv-tv.tv-reading.tv-rail #tvReadTab,
+html.bv-tv.tv-reading.tv-ov #tvReadTab { display: none; }
+html.bv-tv.tv-sheet-open #tvReadTab { z-index: 30; }
+html.bv-tv #tvReadTab svg { width: 18px; height: 18px; display: block; }
+html.bv-tv #tvReadTab .tv-tab-shelf svg,
+html.bv-tv #tvReadTab .tv-tab-gear svg { fill: currentColor; }
+html.bv-tv #tvReadTab .tv-tab-text svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 /* Reader control bar: Shelf · Text · Settings. Up from the book lands on Text. */
 html.bv-tv #tvReadBar {

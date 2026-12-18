@@ -17,7 +17,6 @@
   var holdFired = false;
   var shelfEnterArmed = false;
   var hintTimer = null;
-  var readHintTimer = null;
   var showcaseTimer = null;
   var booted = false;
 
@@ -99,9 +98,13 @@
   var hintOv = el("p", "tv-hint");
   hintOv.id = "tvHintOv";
   hintOv.textContent = "Arrows choose  \u00b7  Select jump to that spread  \u00b7  Back return to your page";
-  var hintRead = el("p", "tv-hint tv-hint-dim");
-  hintRead.id = "tvHintRead";
-  hintRead.textContent = "Arrows turn  \u00b7  Select text  \u00b7  Up controls  \u00b7  Down pages  \u00b7  Back shelf";
+  /* Icons only. Same glyphs as the shelf, text, and settings controls. No labels, no tooltips. */
+  var readTab = el("div", "");
+  readTab.id = "tvReadTab";
+  readTab.setAttribute("aria-hidden", "true");
+  readTab.innerHTML = '<span class="tv-tab-shelf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 2.5h3.4v19H4.2zM9.7 2.5h3.8v19H9.7zM15.6 2.5h3.4v19h-3.4z"/></svg></span>'
+    + '<span class="tv-tab-text"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>'
+    + '<span class="tv-tab-gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13.5a7.7 7.7 0 0 0 .1-1.5 7.7 7.7 0 0 0-.1-1.5l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2h-4l-.4 2.5a7.6 7.6 0 0 0-2.6 1.5l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0-.1 1.5 7.7 7.7 0 0 0 .1 1.5l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5L10 22h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6zM12 15.2A3.2 3.2 0 1 1 15.2 12 3.2 3.2 0 0 1 12 15.2z"/></svg></span>';
   var readBar = el("div", "");
   readBar.id = "tvReadBar";
   readBar.setAttribute("role", "toolbar");
@@ -134,7 +137,7 @@
   document.body.appendChild(hintPanel);
   document.body.appendChild(hintRail);
   document.body.appendChild(hintOv);
-  document.body.appendChild(hintRead);
+  document.body.appendChild(readTab);
   document.body.appendChild(readBar);
   document.body.appendChild(panel);
   document.body.appendChild(info);
@@ -165,21 +168,25 @@
       hintPanel.classList.add("tv-hint-dim");
     }, 5000);
   }
-  function hideReadHint() {
-    if (readHintTimer) { clearTimeout(readHintTimer); readHintTimer = null; }
-    hintRead.classList.add("tv-hint-dim");
-  }
-  function showReadHint() {
-    if (readHintTimer) { clearTimeout(readHintTimer); readHintTimer = null; }
-    if (sheetOpenNow() || (document.body && document.body.classList.contains("shelf-open"))) {
-      hintRead.classList.add("tv-hint-dim");
-      return;
+  /* Sit the icon tab on the visible page art's top edge. The open art — cover or
+     spread — is centered in the stage, including while a turn glides. The book's
+     own box is the wrong center (a cover lives in one half of it). Visual only. */
+  function placeReadTab() {
+    var stage = document.getElementById("stage");
+    if (!stage) return;
+    var top = null;
+    var ids = ["baseL", "baseR"];
+    for (var i = 0; i < ids.length; i++) {
+      var n = document.getElementById(ids[i]);
+      if (!n || n.style.display === "none") continue;
+      var rect = n.getBoundingClientRect();
+      if (rect.width < 20 || rect.height < 20) continue;
+      if (top === null || rect.top < top) top = rect.top;
     }
-    hintRead.classList.remove("tv-hint-dim");
-    readHintTimer = setTimeout(function () {
-      readHintTimer = null;
-      hintRead.classList.add("tv-hint-dim");
-    }, 4000);
+    if (top === null) return;
+    var sr = stage.getBoundingClientRect();
+    readTab.style.left = Math.round(sr.left + sr.width / 2) + "px";
+    readTab.style.top = Math.round(top) + "px";
   }
 
   function is3d() { var e = eng(); return !!(e && e.shelfView && e.shelfView() === "3d"); }
@@ -520,7 +527,6 @@
     mode = "bar";
     dropPageFocus();
     paintBar();
-    showReadHint();
   }
   function exitBar() {
     barItems().forEach(function (it) { it.el.classList.remove("tv-focus"); });
@@ -567,7 +573,7 @@
      then snap #textBody's maxHeight to a clean line boundary using unclipped local line rects so the
      last visible line is 100% visible (including descenders) or pushed below the fold.
      #textSheet carries the bottom padding (18px) and #textBody has padding-bottom:0, so overflowing
-     lines cannot bleed into bottom padding. The reader hint never renders while the sheet is open. */
+     lines cannot bleed into bottom padding. */
   function snapTextFold() {
     var sheet = document.getElementById("textSheet");
     var body = document.getElementById("textBody");
@@ -1124,8 +1130,8 @@
     if (mode === "bar") {
       var items = barItems();
       var cur = items[barIndex];
-      if (e.key === "ArrowLeft") { barIndex = Math.max(0, barIndex - 1); paintBar(); showReadHint(); }
-      else if (e.key === "ArrowRight") { barIndex = Math.min(items.length - 1, barIndex + 1); paintBar(); showReadHint(); }
+      if (e.key === "ArrowLeft") { barIndex = Math.max(0, barIndex - 1); paintBar(); }
+      else if (e.key === "ArrowRight") { barIndex = Math.min(items.length - 1, barIndex + 1); paintBar(); }
       else if (e.key === "Enter" && cur && cur.id === "shelf") {
         if (!e.repeat) {
           exitBar();
@@ -1206,7 +1212,18 @@
     bumpHint();
     armShowcase();
     artFirst();
-    if (!document.body.classList.contains("shelf-open")) showReadHint();
+    placeReadTab();
+    if (window.ResizeObserver) {
+      var tabBook = document.getElementById("book");
+      if (tabBook) new ResizeObserver(function () { placeReadTab(); }).observe(tabBook);
+    }
+    if (window.MutationObserver) {
+      var tabWatch = new MutationObserver(function () { placeReadTab(); });
+      ["baseL", "baseR"].forEach(function (id) {
+        var node = document.getElementById(id);
+        if (node) tabWatch.observe(node, { attributes: true, attributeFilter: ["style"] });
+      });
+    }
     /* Preload Noto Serif so the sheet measures against the book's own face. */
     try { if (document.fonts && document.fonts.load) document.fonts.load('400 22px "Noto Serif"').then(snapTextFold, function () {}); } catch (eFont) {}
     /* A book always opens on the art. The shelf clears a sheet that was up; opening the book does not bring it back. */
@@ -1220,14 +1237,13 @@
         artFirst();
         if (nowShelf) {
           if (mode === "bar") exitBar();
-          hideReadHint();
           mode = "shelf";
         } else {
           if (mode === "bar") exitBar();
           mode = "read";
           dropPageFocus();
           setTimeout(dropPageFocus, 150);
-          showReadHint();
+          placeReadTab();
         }
         applyChrome();
       }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
@@ -1242,7 +1258,6 @@
         tsWasOpen = open;
         if (open) {
           sheetWant = true;
-          hideReadHint();
           snapTextFold();
           if (window.requestAnimationFrame) requestAnimationFrame(snapTextFold);
           setTimeout(snapTextFold, 120);
@@ -1274,9 +1289,9 @@
       new MutationObserver(syncBookAttr).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     }
   }
-  window.addEventListener("resize", function () { snapTextFold(); });
+  window.addEventListener("resize", function () { snapTextFold(); placeReadTab(); });
   if (window.visualViewport && window.visualViewport.addEventListener) {
-    window.visualViewport.addEventListener("resize", function () { snapTextFold(); });
+    window.visualViewport.addEventListener("resize", function () { snapTextFold(); placeReadTab(); });
   }
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { snapTextFold(); });
   if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(function () { snapTextFold(); });
