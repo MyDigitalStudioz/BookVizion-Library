@@ -550,6 +550,9 @@
     body.style.maxHeight = contentMax + "px";
     var blocks = body.querySelectorAll(".tblockText, .tblockHead, .tmuted");
     if (!blocks.length) return;
+    var sample = body.querySelector(".tblockText") || blocks[0];
+    var fontPx = parseFloat(window.getComputedStyle(sample).fontSize) || 22;
+    var lineH = fontPx * 1.5;
     var guard = 0;
     while (guard < 6) {
       guard++;
@@ -561,10 +564,11 @@
         for (var r = 0; r < rects.length; r++) {
           var box = rects[r];
           if (box.height < 1) continue;
-          if (box.top < edge - 0.5 && box.bottom > edge + 0.5) {
-            var shrink = edge - box.top + 1;
-            if (shrink > cut) cut = shrink;
-          }
+          var shrink = 0;
+          if (box.top < edge - 0.5 && box.bottom > edge + 0.5) shrink = edge - box.top + 1;
+          /* Overflow clips the reported rect to the fold, so a sliced line comes back shorter than a real line and ends on the edge. */
+          else if (box.bottom > edge - 2 && box.bottom <= edge + 1 && box.height < lineH * 0.92) shrink = box.height + 2;
+          if (shrink > cut) cut = shrink;
         }
       }
       if (cut <= 0.5) break;
