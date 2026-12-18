@@ -26,7 +26,6 @@
     backdrop: lsGet("bv-tv-backdrop", "cozy"),
     dim: isNaN(parseInt(lsGet("bv-tv-dim", "38"), 10)) ? 38 : parseInt(lsGet("bv-tv-dim", "38"), 10),
     logo: lsGet("bv-tv-logo", "1") !== "0",
-    text: lsGet("bv-tv-text", "off"),
     tsize: lsGet("bv-tv-tsize", "medium"),
     showcase: lsGet("bv-tv-showcase", "0"),
     guides: lsGet("bv-tv-guides", "0") === "1"
@@ -186,7 +185,6 @@
     ];
     var layouts = [{ id: "auto", label: "Auto" }, { id: "single", label: "Single" }, { id: "double", label: "Double" }];
     var sizes = [{ id: "small", label: "Small" }, { id: "medium", label: "Medium" }, { id: "large", label: "Large" }];
-    var texts = [{ id: "off", label: "Off" }, { id: "sheet", label: "Sheet" }, { id: "onart", label: "On art" }];
     var tsizes = [{ id: "medium", label: "Medium" }, { id: "large", label: "Large" }, { id: "xl", label: "Extra large" }];
     var slides = [{ id: "0", label: "Off" }, { id: "3", label: "3s" }, { id: "5", label: "5s" }, { id: "8", label: "8s" }, { id: "12", label: "12s" }];
     var shows = [{ id: "0", label: "Off" }, { id: "2", label: "2 min" }, { id: "5", label: "5 min" }, { id: "10", label: "10 min" }];
@@ -199,7 +197,6 @@
       { group: "DISPLAY", id: "logo", label: "Show logo", kind: "toggle", get: function () { return pref.logo; } },
       { group: "READING", id: "mode", label: "Reading mode", kind: "cycle", options: modes, get: function () { return e && e.readingMode ? e.readingMode() : "hardcover"; } },
       { group: "READING", id: "layout", label: "Page layout", kind: "cycle", options: layouts, get: function () { return e && e.layoutMode ? e.layoutMode() : "auto"; } },
-      { group: "READING", id: "text", label: "Page text", kind: "cycle", options: texts, get: function () { return pref.text; } },
       { group: "READING", id: "tsize", label: "Text size", kind: "cycle", options: tsizes, get: function () { return pref.tsize; } },
       { group: "READING", id: "slides", label: "Slideshow", kind: "cycle", options: slides, get: function () { return String(e && e.slideSec ? e.slideSec() : 0); } },
       { group: "SOUND & SAFETY", id: "guides", label: "Safety guides", kind: "toggle", get: function () { return pref.guides; } },
@@ -217,19 +214,12 @@
     return list[i].id;
   }
 
-  function applyTextMode() {
+  /* Reading is art first. The sheet is the only text surface, and it stays closed until Select opens it. */
+  function artFirst() {
     var e = eng();
     if (!e) return;
-    if (pref.text === "onart") {
-      e.setTextMode("onart");
-    } else if (pref.text === "sheet") {
-      e.setTextMode("sheet");
-      /* the sheet belongs to a book that is open; changing the setting from the shelf must not throw it over the covers */
-      if (!document.body.classList.contains("shelf-open")) e.openText();
-    } else {
-      e.setTextMode("sheet");
-      e.closeText();
-    }
+    try { e.setTextMode("sheet"); } catch (e1) {}
+    try { e.closeText(); } catch (e2) {}
   }
 
   /* Backdrop dim runs 0..100%. Stops sit every 5 points on the 3 + 5k lattice (the shipped default 38 and Jon's 58 are on it), with 0 and 100 as the two ends, so a value is always reachable and Left/Right returns to exactly where it started. */
@@ -268,13 +258,11 @@
       return;
     }
     if (row.kind === "cycle") {
-      if (row.id === "tsize" && pref.text !== "sheet") return;
       var id = cycle(row.options, String(row.get()), dir);
       if (row.id === "shelfView") e.setShelfView(id);
       else if (row.id === "cover") { e.setCoverSize(id); setTimeout(function () { try { window.dispatchEvent(new Event("resize")); } catch (e2) {} }, 40); }
       else if (row.id === "mode") e.setReadingMode(id);
       else if (row.id === "layout") e.setLayoutMode(id);
-      else if (row.id === "text") { pref.text = id; lsSet("bv-tv-text", id); applyTextMode(); }
       else if (row.id === "tsize") { pref.tsize = id; lsSet("bv-tv-tsize", id); }
       else if (row.id === "slides") e.setSlideshow(parseInt(id, 10) || 0);
       else if (row.id === "showcase") { pref.showcase = id; lsSet("bv-tv-showcase", id); armShowcase(); }
@@ -458,8 +446,8 @@
   function chromeItems() {
     var list = [];
     var z = document.getElementById("zoomBtn"), sb = document.getElementById("shelfBtn"), tb = document.getElementById("textBtn");
-    /* the header Text button is part of the remote path in Sheet mode: a true toggle, with its own gold ring */
-    if (pref.text === "sheet" && tb && !tb.hidden) list.push({ id: "text", el: tb });
+    /* the header Text button stays on the chrome row; Select while reading toggles it without walking here */
+    if (tb && !tb.hidden) list.push({ id: "text", el: tb });
     if (z) list.push({ id: "zoom", el: z });
     if (sb) list.push({ id: "shelf", el: sb });
     if (gearBridge()) list.push({ id: "gear", el: null });
@@ -519,13 +507,24 @@
       paintRail();
     }, 40);
   }
-  /* Sheet state for this book session. sheetWant is true while the sheet is meant to be up: set when it opens (with the book, or from the Text button) and cleared only when Jon closes it himself (Text button, X, Back, swipe). The rail, the overview and the shelf take it down without clearing it, so it comes back after them only if it was open when he left, and a sheet he closed stays closed across page turns and jumps until the next book opens. */
+  /* Sheet state for this book. sheetWant is true only after Select (or the Text button) opens it, and cleared when it is closed on purpose or when a book opens. The rail and the overview take it down without clearing it, so a sheet that was up comes back after them. A page turn leaves it up; the engine fills in that spread's words. Every book opens with the sheet down. */
   var sheetWant = false;
   function sheetOpenNow() {
     var ts = document.getElementById("textSheet");
     return !!(ts && ts.classList.contains("open") && !document.body.classList.contains("shelf-open"));
   }
   function closeSheetTv() { var en = eng(); try { if (en && en.closeText) en.closeText(); } catch (e6) {} dropPageFocus(); setTimeout(dropPageFocus, 150); }
+  /* Select while reading. The header Text button is the toggle; this press fires it without walking the chrome row. */
+  function toggleText() {
+    var tb = document.getElementById("textBtn");
+    if (!tb || tb.hidden) return false;
+    var en = eng();
+    try { if (en && en.setTextMode) en.setTextMode("sheet"); } catch (e7) {}
+    tb.click();
+    dropPageFocus();
+    setTimeout(dropPageFocus, 150);
+    return true;
+  }
   /* Up/Down inside the open sheet scroll its text; true when the key was used (the sheet overflows and has room that way) */
   function sheetScroll(dir) {
     var tb = document.getElementById("textBody");
@@ -535,12 +534,12 @@
     tb.scrollTop += dir * Math.max(60, Math.round(tb.clientHeight * 0.6));
     return true;
   }
-  /* The rail and the overview take the text sheet down with them; in Sheet mode it comes back once the reader does, if it was open. */
+  /* The rail and the overview take the text sheet down with them; it comes back once the reader does, if it was open. */
   function sheetBack() {
-    if (pref.text !== "sheet" || !sheetWant) return;
+    if (!sheetWant) return;
     setTimeout(function () {
       var en = eng();
-      if (!en || document.body.classList.contains("shelf-open") || pref.text !== "sheet") return;
+      if (!en || document.body.classList.contains("shelf-open") || !sheetWant) return;
       var sh = document.getElementById("sheet"), ov = document.getElementById("overviewView");
       if ((sh && sh.classList.contains("open")) || (ov && !ov.hidden)) return;
       var ts = document.getElementById("textSheet");
@@ -908,6 +907,8 @@
     mode = "read";
     if ((e.key === "ArrowUp" || e.key === "ArrowDown") && sheetOpenNow() && sheetScroll(e.key === "ArrowDown" ? 1 : -1)) { e.preventDefault(); e.stopPropagation(); return; }
     if (isBackKey(e) && sheetOpenNow()) { closeSheetTv(); e.preventDefault(); e.stopPropagation(); return; }
+    /* Select is the Text button: one press raises this spread's sheet, the same press drops it. */
+    if (e.key === "Enter" && !e.repeat && toggleText()) { e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === "ArrowUp") { enterChrome(); e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === "ArrowDown") { openRail(); e.preventDefault(); e.stopPropagation(); }
     else if (isBackKey(e)) {
@@ -941,21 +942,19 @@
     paintShelfFocus();
     bumpHint();
     armShowcase();
-    if (e && pref.text === "onart") e.setTextMode("onart");
-    /* Page text: Sheet. The sheet opens with the book (it follows the pages as they turn) and goes with the shelf; On art is a mode the engine keeps for itself; Off is art only. */
+    artFirst();
+    /* A book always opens on the art. The shelf clears a sheet that was up; opening the book does not bring it back. */
     if (window.MutationObserver) {
       var wasShelf = document.body.classList.contains("shelf-open");
       new MutationObserver(function () {
         var nowShelf = document.body.classList.contains("shelf-open");
         if (nowShelf === wasShelf) return;
         wasShelf = nowShelf;
-        var en = eng();
-        if (!en) return;
-        if (nowShelf) { try { en.closeText(); } catch (e3) {} }
-        else if (pref.text === "sheet") { sheetWant = true; setTimeout(function () { if (!document.body.classList.contains("shelf-open") && pref.text === "sheet" && sheetWant) { try { en.setTextMode("sheet"); en.openText(); } catch (e4) {} } }, 900); }
+        sheetWant = false;
+        artFirst();
       }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     }
-    /* Track how the sheet closed: by Jon (Text button, X, Back, swipe) it stays closed for the book session; taken down by the rail, overview or shelf it is remembered as wanted. */
+    /* Track how the sheet closed: by Jon (Text button, X, Back, swipe) it stays closed; taken down by the rail or overview it is remembered as wanted. */
     var tsEl = document.getElementById("textSheet"), tsBody = document.getElementById("textBody"), tsWasOpen = false;
     if (tsEl && window.MutationObserver) {
       new MutationObserver(function () {
@@ -964,7 +963,7 @@
         tsWasOpen = open;
         if (open) { sheetWant = true; return; }
         var sh = document.getElementById("sheet");
-        var system = document.body.classList.contains("shelf-open") || (sh && sh.classList.contains("open")) || ovIsOpen() || pref.text !== "sheet";
+        var system = document.body.classList.contains("shelf-open") || (sh && sh.classList.contains("open")) || ovIsOpen();
         if (!system) sheetWant = false;
       }).observe(tsEl, { attributes: true, attributeFilter: ["class"] });
     }

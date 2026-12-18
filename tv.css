@@ -482,7 +482,10 @@ html.bv-tv .tv-card p { margin: 6px 0; color: #f4f1ea; font: 16px/1.4 Verdana, s
 html.bv-tv .tv-card .muted { color: rgba(255, 255, 255, 0.7); }
 html.bv-tv .tv-card-actions { display: flex; gap: 12px; margin-top: 18px; }
 
-/* Page text. Set in the book's own print face, Noto Serif (self-hosted; the system Noto Serif that Android ships is tried first). Sheet and On art both use it. The Text size row drives the Sheet. */
+/* Page text. Set in the book's own print face, Noto Serif (self-hosted; the system Noto Serif that Android ships is tried first). The sheet is the only surface. Text size drives it. The engine's Sheet / On art switch is not on the TV. */
+html.bv-tv #textModeSeg,
+html.bv-tv #textModePop { display: none !important; }
+
 @font-face { font-family: "Noto Serif"; font-style: normal; font-weight: 400 700; font-display: swap; src: local("Noto Serif"), url("assets/fonts/noto-serif-latin.woff2") format("woff2"); }
 @font-face { font-family: "Noto Serif"; font-style: italic; font-weight: 400 700; font-display: swap; src: local("Noto Serif Italic"), url("assets/fonts/noto-serif-italic-latin.woff2") format("woff2"); }
 html.bv-tv #textSheet .tblockText,
