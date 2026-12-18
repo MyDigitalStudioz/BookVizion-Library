@@ -537,7 +537,9 @@
     var padB = parseFloat(cs.paddingBottom) || 0;
     var border = parseFloat(window.getComputedStyle(sheet).borderTopWidth) || 0;
     var hint = document.getElementById("tvHintRead");
-    var viewBottom = window.innerHeight;
+    var visible = window.innerHeight;
+    if (window.visualViewport && window.visualViewport.height) visible = Math.min(visible, window.visualViewport.height);
+    var viewBottom = visible;
     if (hint && window.getComputedStyle(hint).display !== "none") {
       var hr = hint.getBoundingClientRect();
       if (hr.height > 0 && hr.top > 80) viewBottom = hr.top - 8;
@@ -570,6 +572,19 @@
       if (next >= cur - 0.5) break;
       body.style.maxHeight = next + "px";
     }
+    try {
+      console.log("BVFOLD " + JSON.stringify({
+        ih: window.innerHeight,
+        vh: window.visualViewport ? window.visualViewport.height : 0,
+        chromeH: Math.round(chromeH),
+        contentMax: Math.round(contentMax),
+        max: body.style.maxHeight,
+        client: body.clientHeight,
+        scroll: body.scrollHeight,
+        top: Math.round(body.getBoundingClientRect().top),
+        viewBottom: Math.round(viewBottom)
+      }));
+    } catch (eFold) {}
   }
 
   function railButtons() { return Array.prototype.slice.call(document.querySelectorAll("#strip .tcard")); }
