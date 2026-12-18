@@ -539,6 +539,13 @@
     var hint = document.getElementById("tvHintRead");
     var visible = window.innerHeight;
     if (window.visualViewport && window.visualViewport.height) visible = Math.min(visible, window.visualViewport.height);
+    /* The sheet is position:fixed, but a transformed ancestor on the TV makes that stick to a box taller than the screen, so the fold lands below the picture. Lift it until its bottom sits on the visible bottom. */
+    var sheetBox = sheet.getBoundingClientRect();
+    if (sheetBox.bottom > visible + 1 && sheetBox.height > 1) {
+      var curBottom = parseFloat(sheet.style.bottom) || 0;
+      sheet.style.bottom = (curBottom + (sheetBox.bottom - visible)) + "px";
+      sheetBox = sheet.getBoundingClientRect();
+    }
     var viewBottom = visible;
     if (hint && window.getComputedStyle(hint).display !== "none") {
       var hr = hint.getBoundingClientRect();
@@ -1074,6 +1081,7 @@
           if (window.requestAnimationFrame) requestAnimationFrame(snapTextFold);
           return;
         }
+        tsEl.style.bottom = "";
         var sh = document.getElementById("sheet");
         var system = document.body.classList.contains("shelf-open") || (sh && sh.classList.contains("open")) || ovIsOpen();
         if (!system) sheetWant = false;
