@@ -2,25 +2,37 @@
 (function () {
   if (!document.documentElement.classList.contains("bv-tv")) return;
 
-  var GOLD_VER = "1.0";
   var root = document.documentElement;
   var mode = "shelf";
   var shelfCol = 0;
   var onSettings = false;
   var panelIndex = 0;
+  var headerCol = 0;
   var panelView = "list";
   var pickIndex = 0;
   var exitIndex = 1;
   var railIndex = 0;
+  var railRow = 0;
   var holdTimer = null;
   var holdFired = false;
   var hintTimer = null;
+  var readHintTimer = null;
   var showcaseTimer = null;
   var booted = false;
 
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function eng() { return window.__bvEngine || null; }
+  function appVersion() {
+    try {
+      if (window.BookVizionAndroid && typeof window.BookVizionAndroid.getVersionName === "function") {
+        var v = window.BookVizionAndroid.getVersionName();
+        if (v) return String(v);
+      }
+    } catch (eVer) {}
+    if (window.__bvAppVersion) return String(window.__bvAppVersion);
+    return "";
+  }
 
   var pref = {
     backdrop: lsGet("bv-tv-backdrop", "cozy"),
@@ -32,6 +44,7 @@
   };
   /* A stored backdrop that no longer exists (Wooden / Storybook Shelves were duplicates and are gone) falls back to Cozy Library. The stored key is only rewritten in that case. */
   if (!(pref.backdrop === "cozy" || pref.backdrop === "empty" || pref.backdrop === "filled")) { pref.backdrop = "cozy"; lsSet("bv-tv-backdrop", "cozy"); }
+  if (!(pref.tsize === "small" || pref.tsize === "medium" || pref.tsize === "large" || pref.tsize === "xl")) { pref.tsize = "medium"; lsSet("bv-tv-tsize", "medium"); }
   if (pref.dim < 0) pref.dim = 0;
   if (pref.dim > 100) pref.dim = 100;
 
@@ -81,25 +94,29 @@
 
   var hintRail = el("p", "tv-hint");
   hintRail.id = "tvHintRail";
-  hintRail.textContent = "Left/Right choose  \u00b7  Select jump  \u00b7  Down view all spreads  \u00b7  Back return";
+  hintRail.textContent = "Left/Right choose  \u00b7  Down All Spreads  \u00b7  Select open  \u00b7  Back return";
   var hintOv = el("p", "tv-hint");
   hintOv.id = "tvHintOv";
   hintOv.textContent = "Arrows choose  \u00b7  Select jump to that spread  \u00b7  Back return to your page";
-  var hintRead = el("p", "tv-hint");
+  var hintRead = el("p", "tv-hint tv-hint-dim");
   hintRead.id = "tvHintRead";
   hintRead.textContent = "Arrows turn  \u00b7  Select text  \u00b7  Up controls  \u00b7  Down pages  \u00b7  Back shelf";
   var readBar = el("div", "");
   readBar.id = "tvReadBar";
   readBar.setAttribute("role", "toolbar");
   readBar.setAttribute("aria-label", "Reader controls");
+  var barShelf = el("button", "tv-bar-btn", "Shelf");
+  barShelf.type = "button";
+  barShelf.id = "tvBarShelf";
   var barText = el("button", "tv-bar-btn", "Text");
   barText.type = "button";
   barText.id = "tvBarText";
-  var barPause = el("button", "tv-bar-btn", "Pause");
-  barPause.type = "button";
-  barPause.id = "tvBarPause";
+  var barSettings = el("button", "tv-bar-btn", "Settings");
+  barSettings.type = "button";
+  barSettings.id = "tvBarSettings";
+  readBar.appendChild(barShelf);
   readBar.appendChild(barText);
-  readBar.appendChild(barPause);
+  readBar.appendChild(barSettings);
 
   var panel = el("aside", "");
   panel.id = "tvPanel";
@@ -146,6 +163,22 @@
       hintShelf.classList.add("tv-hint-dim");
       hintPanel.classList.add("tv-hint-dim");
     }, 5000);
+  }
+  function hideReadHint() {
+    if (readHintTimer) { clearTimeout(readHintTimer); readHintTimer = null; }
+    hintRead.classList.add("tv-hint-dim");
+  }
+  function showReadHint() {
+    if (readHintTimer) { clearTimeout(readHintTimer); readHintTimer = null; }
+    if (sheetOpenNow() || (document.body && document.body.classList.contains("shelf-open"))) {
+      hintRead.classList.add("tv-hint-dim");
+      return;
+    }
+    hintRead.classList.remove("tv-hint-dim");
+    readHintTimer = setTimeout(function () {
+      readHintTimer = null;
+      hintRead.classList.add("tv-hint-dim");
+    }, 4000);
   }
 
   function is3d() { var e = eng(); return !!(e && e.shelfView && e.shelfView() === "3d"); }
@@ -204,8 +237,7 @@
     ];
     var layouts = [{ id: "auto", label: "Auto" }, { id: "single", label: "Single" }, { id: "double", label: "Double" }];
     var sizes = [{ id: "small", label: "Small" }, { id: "medium", label: "Medium" }, { id: "large", label: "Large" }];
-    var tsizes = [{ id: "medium", label: "Medium" }, { id: "large", label: "Large" }, { id: "xl", label: "Extra large" }];
-    var slides = [{ id: "0", label: "Off" }, { id: "3", label: "3s" }, { id: "5", label: "5s" }, { id: "8", label: "8s" }, { id: "12", label: "12s" }];
+    var tsizes = [{ id: "small", label: "Small" }, { id: "medium", label: "Medium" }, { id: "large", label: "Large" }, { id: "xl", label: "Extra large" }];
     var shows = [{ id: "0", label: "Off" }, { id: "2", label: "2 min" }, { id: "5", label: "5 min" }, { id: "10", label: "10 min" }];
     var views = [{ id: "classic", label: "Classic" }, { id: "3d", label: "3D" }];
     return [
@@ -217,7 +249,6 @@
       { group: "READING", id: "mode", label: "Reading mode", kind: "cycle", options: modes, get: function () { return e && e.readingMode ? e.readingMode() : "hardcover"; } },
       { group: "READING", id: "layout", label: "Page layout", kind: "cycle", options: layouts, get: function () { return e && e.layoutMode ? e.layoutMode() : "auto"; } },
       { group: "READING", id: "tsize", label: "Text size", kind: "cycle", options: tsizes, get: function () { return pref.tsize; } },
-      { group: "READING", id: "slides", label: "Slideshow", kind: "cycle", options: slides, get: function () { return String(e && e.slideSec ? e.slideSec() : 0); } },
       { group: "SOUND & SAFETY", id: "guides", label: "Safety guides", kind: "toggle", get: function () { return pref.guides; } },
       { group: "SOUND & SAFETY", id: "sound", label: "Sound", kind: "toggle", get: function () { return e && e.soundOn ? e.soundOn() : false; } },
       { group: "APP", id: "simple", label: "Simple shelf", kind: "toggle", get: function () { return e && e.readingMode && e.readingMode() === "simple"; } },
@@ -283,7 +314,6 @@
       else if (row.id === "mode") e.setReadingMode(id);
       else if (row.id === "layout") e.setLayoutMode(id);
       else if (row.id === "tsize") { pref.tsize = id; lsSet("bv-tv-tsize", id); }
-      else if (row.id === "slides") e.setSlideshow(parseInt(id, 10) || 0);
       else if (row.id === "showcase") { pref.showcase = id; lsSet("bv-tv-showcase", id); armShowcase(); }
       applyChrome();
     }
@@ -298,14 +328,23 @@
     var head = el("div", "tv-panel-head");
     head.innerHTML = '<span class="tv-icon"><img src="' + APP_ICON + '" alt=""></span><div><div class="tv-panel-name">BookVizion</div><div class="tv-panel-kicker">SETTINGS</div></div>';
     panel.appendChild(head);
-    var back = el("button", "tv-btn tv-back" + (panelIndex < 0 ? " tv-focus" : ""), "\u2190  Back to Bookshelf");
+    var inBook = !document.body.classList.contains("shelf-open");
+    var actions = el("div", "tv-panel-actions");
+    var back = el("button", "tv-btn tv-back" + (panelView !== "picks" && panelIndex < 0 && headerCol === 0 ? " tv-focus" : ""), inBook ? "\u2190  Back to Book" : "\u2190  Back to Bookshelf");
     back.type = "button";
-    back.addEventListener("click", function () { backToShelf(); });
-    panel.appendChild(back);
+    back.id = "tvPanelBack";
+    back.addEventListener("click", function () { closePanel(); });
+    var exitBtn = el("button", "tv-btn quiet" + (panelView !== "picks" && panelIndex < 0 && headerCol === 1 ? " tv-focus" : ""), "Exit app");
+    exitBtn.type = "button";
+    exitBtn.id = "tvPanelExit";
+    exitBtn.addEventListener("click", function () { openExit(); });
+    actions.appendChild(back);
+    actions.appendChild(exitBtn);
+    panel.appendChild(actions);
     var scroll = el("div", "tv-scroll");
     var rows = rowDefs();
     var group = "";
-    var focusables = [back];
+    var focusables = [back, exitBtn];
     if (panelView === "picks") {
       var picks = el("div", "tv-picks");
       var keys = PLATE_KEYS;
@@ -347,14 +386,10 @@
       panel.appendChild(scroll);
     }
     var foot = el("div", "tv-foot");
-    foot.appendChild(el("p", "tv-about", "About \u2014 BookVizion TV " + GOLD_VER));
-    var exitBtn = el("button", "tv-btn quiet" + (panelView !== "picks" && panelIndex >= rows.length ? " tv-focus" : ""), "Exit app");
-    exitBtn.type = "button";
-    exitBtn.addEventListener("click", function () { openExit(); });
-    foot.appendChild(exitBtn);
+    var ver = appVersion();
+    foot.appendChild(el("p", "tv-about", ver ? ("About \u2014 BookVizion TV " + ver) : "About \u2014 BookVizion TV"));
     panel.appendChild(foot);
-    focusables.push(exitBtn);
-    var target = panelView === "picks" ? panel.querySelectorAll(".tv-pick")[pickIndex] : (panelIndex < 0 ? back : (panelIndex >= rows.length ? exitBtn : scroll.querySelector(".tv-row.tv-focus")));
+    var target = panelView === "picks" ? panel.querySelectorAll(".tv-pick")[pickIndex] : (panelIndex < 0 ? null : scroll.querySelector(".tv-row.tv-focus"));
     if (target && target.scrollIntoView) target.scrollIntoView({ block: "nearest" });
     panel._focusables = focusables;
     panel._rows = rows;
@@ -364,14 +399,22 @@
     mode = "panel";
     panelView = "list";
     panelIndex = 0;
+    headerCol = 0;
     root.classList.add("tv-panel");
     renderList();
     bumpHint();
   }
   function closePanel() {
     root.classList.remove("tv-panel");
-    mode = document.body.classList.contains("shelf-open") ? "shelf" : "read";
-    paintShelfFocus();
+    var onShelf = !!(document.body && document.body.classList.contains("shelf-open"));
+    mode = onShelf ? "shelf" : "read";
+    if (onShelf) {
+      paintShelfFocus();
+    } else {
+      dropPageFocus();
+      setTimeout(dropPageFocus, 150);
+      snapTextFold();
+    }
   }
   function backToShelf() {
     var e = eng();
@@ -457,27 +500,26 @@
   function closeInfo() { root.classList.remove("tv-info"); mode = "shelf"; }
 
   /* ---- Reader bar ----
-     Up from a page (or from the thumbnail strip) opens one bar and lands on Text.
-     Left/Right stay inside it: Text, then the slideshow Pause. Select activates.
-     Text toggles the sheet and hands focus back to the page. Down or Back also returns to the page.
-     The native gear is shelf-only; this bar never walks to it. */
-  var barIndex = 0;
-  function barItems() { return [{ id: "text", el: barText }, { id: "pause", el: barPause }]; }
+     Up from a page opens one bar and lands on Text (barIndex = 1, gold fill + ring).
+     Left/Right stay inside it: Shelf · Text · Settings. Select activates.
+     Shelf returns to the bookshelf; Text toggles the sheet and hands focus back to the page;
+     Settings opens the full settings panel over the book. Down or Back returns to the page. */
+  var barIndex = 1;
+  function barItems() { return [{ id: "shelf", el: barShelf }, { id: "text", el: barText }, { id: "settings", el: barSettings }]; }
   function paintBar() {
     var list = barItems();
     if (barIndex > list.length - 1) barIndex = list.length - 1;
     if (barIndex < 0) barIndex = 0;
     list.forEach(function (it, i) { it.el.classList.toggle("tv-focus", i === barIndex); });
-    var e = eng();
-    var paused = !!(e && e.slidePaused && e.slidePaused());
-    barPause.setAttribute("aria-pressed", paused ? "true" : "false");
+    barText.setAttribute("aria-pressed", sheetOpenNow() ? "true" : "false");
     root.classList.add("tv-bar");
   }
   function enterBar() {
-    barIndex = 0;
+    barIndex = 1;
     mode = "bar";
     dropPageFocus();
     paintBar();
+    showReadHint();
   }
   function exitBar() {
     barItems().forEach(function (it) { it.el.classList.remove("tv-focus"); });
@@ -520,80 +562,130 @@
     }
     return out;
   }
-  /* The sheet cap is 62vh. The fold is the body edge, and never below the reader hint, so the hint does not sit on a line. Any line that straddles that fold is pushed fully below it. Runs again when the page text arrives and when Noto Serif finishes swapping in, because the first measure is often the fallback face. #textBody keeps overflow-y:auto. */
+  /* Size and position #textSheet against the painted viewport (window.innerHeight / visualViewport),
+     then snap #textBody's maxHeight to a clean line boundary using unclipped local line rects so the
+     last visible line is 100% visible (including descenders) or pushed below the fold.
+     #textSheet carries the bottom padding (18px) and #textBody has padding-bottom:0, so overflowing
+     lines cannot bleed into bottom padding. The reader hint never renders while the sheet is open. */
   function snapTextFold() {
     var sheet = document.getElementById("textSheet");
     var body = document.getElementById("textBody");
     if (!sheet || !body) return;
     if (sheet.parentNode !== document.body) document.body.appendChild(sheet);
-    var cap = window.innerHeight * 0.62;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 540;
+    if (window.visualViewport && window.visualViewport.height > 0) {
+      vh = Math.min(vh, window.visualViewport.height);
+    }
+    var cap = Math.floor(vh * 0.62);
+    sheet.style.top = "auto";
+    sheet.style.bottom = "0px";
+    sheet.style.maxHeight = cap + "px";
+
+    var scs = window.getComputedStyle(sheet);
+    var sheetPadT = parseFloat(scs.paddingTop) || 0;
+    var sheetPadB = parseFloat(scs.paddingBottom) || 0;
+    var sheetBorderT = parseFloat(scs.borderTopWidth) || 0;
     var chromeH = 0;
     var kids = sheet.children;
     for (var i = 0; i < kids.length; i++) {
       if (kids[i] === body) continue;
+      var kcs = window.getComputedStyle(kids[i]);
+      if (kcs.display === "none") continue;
       chromeH += kids[i].getBoundingClientRect().height;
     }
-    var cs = window.getComputedStyle(body);
-    var padT = parseFloat(cs.paddingTop) || 0;
-    var padB = parseFloat(cs.paddingBottom) || 0;
-    var border = parseFloat(window.getComputedStyle(sheet).borderTopWidth) || 0;
-    var hint = document.getElementById("tvHintRead");
-    var visible = window.innerHeight;
-    if (window.visualViewport && window.visualViewport.height) visible = Math.min(visible, window.visualViewport.height);
-    var viewBottom = visible;
-    if (hint && window.getComputedStyle(hint).display !== "none") {
-      var hr = hint.getBoundingClientRect();
-      if (hr.height > 0 && hr.top > 80) viewBottom = hr.top - 8;
-    }
-    var contentMax = cap - chromeH - border - padT - padB;
-    if (!(contentMax > 40)) contentMax = 40;
-    body.style.maxHeight = contentMax + "px";
+
+    var availH = Math.floor(cap - chromeH - sheetBorderT - sheetPadT - sheetPadB);
+    if (!(availH > 40)) availH = 40;
+
     var blocks = body.querySelectorAll(".tblockText, .tblockHead, .tmuted");
-    if (!blocks.length) return;
-    var sample = body.querySelector(".tblockText") || blocks[0];
-    var fontPx = parseFloat(window.getComputedStyle(sample).fontSize) || 22;
-    var lineH = fontPx * 1.5;
-    var guard = 0;
-    while (guard < 6) {
-      guard++;
-      var padEdge = body.getBoundingClientRect().top + body.clientHeight - padB;
-      var edge = padEdge < viewBottom ? padEdge : viewBottom;
-      var cut = 0;
-      for (var b = 0; b < blocks.length; b++) {
-        var rects = lineRects(blocks[b]);
-        for (var r = 0; r < rects.length; r++) {
-          var box = rects[r];
-          if (box.height < 1) continue;
-          var shrink = 0;
-          if (box.top < edge - 0.5 && box.bottom > edge + 0.5) shrink = edge - box.top + 1;
-          /* Overflow clips the reported rect to the fold, so a sliced line comes back shorter than a real line and ends on the edge. */
-          else if (box.bottom > edge - 2 && box.bottom <= edge + 1 && box.height < lineH * 0.92) shrink = box.height + 2;
-          if (shrink > cut) cut = shrink;
-        }
-      }
-      if (cut <= 0.5) break;
-      var cur = parseFloat(body.style.maxHeight) || contentMax;
-      var next = Math.max(0, cur - cut);
-      if (next >= cur - 0.5) break;
-      body.style.maxHeight = next + "px";
+    if (!blocks.length || !sheet.classList.contains("open")) {
+      body.style.maxHeight = availH + "px";
+      return;
     }
+
+    var savedScroll = body.scrollTop;
+    /* Temporarily remove maxHeight constraints to measure true unclipped line rects in #textBody-local coords. */
+    sheet.style.maxHeight = "none";
+    body.style.maxHeight = "none";
+    var bodyTop = body.getBoundingClientRect().top;
+    var fullScrollH = body.scrollHeight;
+    var lines = [];
+    for (var b = 0; b < blocks.length; b++) {
+      var rects = lineRects(blocks[b]);
+      for (var r = 0; r < rects.length; r++) {
+        var box = rects[r];
+        if (box.height < 1 || box.width < 0.5) continue;
+        lines.push({ top: box.top - bodyTop, bottom: box.bottom - bodyTop });
+      }
+    }
+
+    var targetH = availH;
+    if (fullScrollH > availH + 1 && lines.length) {
+      for (var iter = 0; iter < 12; iter++) {
+        var nextH = targetH;
+        for (var l = 0; l < lines.length; l++) {
+          var ln = lines[l];
+          /* Any line starting above targetH whose bottom extends past (targetH - 1) straddles or risks clipping descenders. */
+          if (ln.top < targetH - 0.5 && ln.bottom > targetH - 1) {
+            var candidate = Math.floor(ln.top) - 1;
+            if (candidate < nextH) nextH = candidate;
+          }
+        }
+        if (nextH >= targetH - 0.5 || nextH < 30) break;
+        targetH = nextH;
+      }
+    }
+
+    sheet.style.maxHeight = cap + "px";
+    body.style.maxHeight = targetH + "px";
+    body.scrollTop = savedScroll;
+
+    /* If the WebView's fixed containing block extends below visualViewport, lift #textSheet onto the painted viewport. */
+    var sr = sheet.getBoundingClientRect();
+    if (sr.bottom > vh + 1 && sr.height > 1) {
+      sheet.style.bottom = Math.ceil(sr.bottom - vh) + "px";
+    }
+    try {
+      console.info("BVFOLD " + JSON.stringify({
+        tsize: pref.tsize,
+        ih: window.innerHeight,
+        vv: window.visualViewport ? Math.round(window.visualViewport.height) : 0,
+        vh: Math.round(vh),
+        cap: cap,
+        availH: availH,
+        targetH: targetH,
+        clientH: body.clientHeight,
+        scrollH: fullScrollH,
+        sheetTop: Math.round(sheet.getBoundingClientRect().top),
+        sheetBot: Math.round(sheet.getBoundingClientRect().bottom),
+        fonts: document.fonts ? document.fonts.status : "n/a"
+      }));
+    } catch (eFold) {}
   }
 
   function railButtons() { return Array.prototype.slice.call(document.querySelectorAll("#strip .tcard")); }
   function paintRail() {
     var buttons = railButtons();
-    if (!buttons.length) return;
-    if (railIndex > buttons.length - 1) railIndex = buttons.length - 1;
-    buttons.forEach(function (b, i) { b.classList.toggle("tv-focus", i === railIndex); });
-    if (buttons[railIndex] && buttons[railIndex].scrollIntoView) buttons[railIndex].scrollIntoView({ inline: "center", block: "nearest" });
+    var ovBtn = document.getElementById("ovOpenBtn");
+    if (buttons.length) {
+      if (railIndex > buttons.length - 1) railIndex = buttons.length - 1;
+      if (railIndex < 0) railIndex = 0;
+      buttons.forEach(function (b, i) { b.classList.toggle("tv-focus", railRow === 0 && i === railIndex); });
+      if (railRow === 0 && buttons[railIndex] && buttons[railIndex].scrollIntoView) {
+        buttons[railIndex].scrollIntoView({ inline: "center", block: "nearest" });
+      }
+    }
+    if (ovBtn) ovBtn.classList.toggle("tv-focus", railRow === 1);
   }
   function openRail() {
     var e = eng();
+    railRow = 0;
     if (!e || !e.pagesOpen || e.pagesOpen()) { mode = "rail"; root.classList.add("tv-rail"); paintRail(); return; }
     e.togglePages();
     setTimeout(function () {
       var buttons = railButtons();
       railIndex = 0;
+      railRow = 0;
       for (var i = 0; i < buttons.length; i++) if (buttons[i].classList.contains("now")) railIndex = i;
       mode = "rail";
       root.classList.add("tv-rail");
@@ -642,9 +734,15 @@
   }
   function closeRail() {
     var e = eng();
+    var ovBtn = document.getElementById("ovOpenBtn");
+    if (ovBtn) ovBtn.classList.remove("tv-focus");
+    railButtons().forEach(function (b) { b.classList.remove("tv-focus"); });
+    railRow = 0;
     if (e && e.pagesOpen && e.pagesOpen()) e.togglePages();
     mode = "read";
     root.classList.remove("tv-rail");
+    dropPageFocus();
+    setTimeout(dropPageFocus, 150);
     sheetBack();
   }
 
@@ -824,8 +922,10 @@
     if (isMenuKey(e)) {
       e.preventDefault();
       e.stopPropagation();
-      if (!document.body.classList.contains("shelf-open")) return;
       if (mode === "info") closeInfo();
+      if (mode === "bar") exitBar();
+      if (mode === "rail") closeRail();
+      if (mode === "overview" || ovIsOpen()) closeOverviewTv();
       openPanel();
       return;
     }
@@ -855,15 +955,32 @@
         e.stopPropagation();
         return;
       }
+      if (panelIndex < 0) {
+        if (e.key === "ArrowLeft") { headerCol = 0; }
+        else if (e.key === "ArrowRight") { headerCol = 1; }
+        else if (e.key === "ArrowDown") { panelIndex = 0; }
+        else if (e.key === "ArrowUp") { /* stay on fixed header bar */ }
+        else if (e.key === "Enter") {
+          if (headerCol === 1) openExit();
+          else closePanel();
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        else if (isBackKey(e)) { backOneLevel(); }
+        else return;
+        renderList();
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       if (e.key === "ArrowDown") {
-        if (panelIndex < rows.length) panelIndex++;
+        if (panelIndex < rows.length - 1) panelIndex++;
       } else if (e.key === "ArrowUp") {
         if (panelIndex >= 0) panelIndex--;
       } else if (e.key === "ArrowLeft") {
         if (panelIndex >= 0 && panelIndex < rows.length) changeRow(rows[panelIndex], -1);
       } else if (e.key === "ArrowRight" || e.key === "Enter") {
-        if (panelIndex < 0) { if (e.key === "Enter") backToShelf(); e.preventDefault(); e.stopPropagation(); return; }
-        if (panelIndex >= rows.length) { if (e.key === "Enter") openExit(); e.preventDefault(); e.stopPropagation(); return; }
         if (e.key === "Enter" && rows[panelIndex] && rows[panelIndex].kind === "open") openPicker();
         else if (e.key === "Enter" && rows[panelIndex] && rows[panelIndex].kind === "toggle") changeRow(rows[panelIndex], 1);
         else if (e.key === "ArrowRight") changeRow(rows[panelIndex], 1);
@@ -892,29 +1009,46 @@
       mode = "rail";
       root.classList.add("tv-rail");
       var buttons = railButtons();
-      if (e.key === "ArrowRight") railIndex = Math.min(buttons.length - 1, railIndex + 1);
-      else if (e.key === "ArrowLeft") railIndex = Math.max(0, railIndex - 1);
-      else if (e.key === "Enter" && buttons[railIndex]) {
-        buttons[railIndex].click();
-        /* the jump closes the rail; hand the remote straight back to the page so the next Left/Right turns pages */
-        root.classList.remove("tv-rail");
-        mode = "read";
-        dropPageFocus();
-        sheetBack();
-        e.preventDefault();
-        e.stopPropagation();
-        return;
-      }
-      else if (e.key === "ArrowDown") { openOverviewTv(); e.preventDefault(); e.stopPropagation(); return; }
-      else if (e.key === "ArrowUp") {
+      if (e.key === "ArrowRight") {
+        if (railRow === 0) railIndex = Math.min(buttons.length - 1, railIndex + 1);
+      } else if (e.key === "ArrowLeft") {
+        if (railRow === 0) railIndex = Math.max(0, railIndex - 1);
+      } else if (e.key === "ArrowDown") {
+        /* Stay inside the strip: first Down moves focus to "View All Spreads"; further Downs stay put and NEVER auto-open the grid. */
+        if (railRow === 0) railRow = 1;
+      } else if (e.key === "ArrowUp") {
+        /* Stay inside the strip: Up moves back to thumbnail row; never auto-cycles layers to the reader bar. */
+        if (railRow === 1) railRow = 0;
+      } else if (e.key === "Enter") {
+        if (railRow === 1) {
+          if (!e.repeat) {
+            var ovBtn = document.getElementById("ovOpenBtn");
+            if (ovBtn) ovBtn.classList.remove("tv-focus");
+            railRow = 0;
+            openOverviewTv();
+          }
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        if (buttons[railIndex]) {
+          buttons[railIndex].click();
+          /* the jump closes the rail; hand the remote straight back to the page so the next Left/Right turns pages */
+          root.classList.remove("tv-rail");
+          railRow = 0;
+          mode = "read";
+          dropPageFocus();
+          sheetBack();
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+      } else if (isBackKey(e)) {
         closeRail();
-        enterBar();
         e.preventDefault();
         e.stopPropagation();
         return;
-      }
-      else if (isBackKey(e)) closeRail();
-      else return;
+      } else return;
       paintRail();
       e.preventDefault();
       e.stopPropagation();
@@ -973,17 +1107,21 @@
     if (mode === "bar") {
       var items = barItems();
       var cur = items[barIndex];
-      if (e.key === "ArrowLeft") { barIndex = Math.max(0, barIndex - 1); paintBar(); }
-      else if (e.key === "ArrowRight") { barIndex = Math.min(items.length - 1, barIndex + 1); paintBar(); }
+      if (e.key === "ArrowLeft") { barIndex = Math.max(0, barIndex - 1); paintBar(); showReadHint(); }
+      else if (e.key === "ArrowRight") { barIndex = Math.min(items.length - 1, barIndex + 1); paintBar(); showReadHint(); }
+      else if (e.key === "Enter" && cur && cur.id === "shelf") {
+        if (!e.repeat) {
+          exitBar();
+          var es = eng();
+          if (es && es.openShelf) es.openShelf();
+          mode = "shelf";
+        }
+      }
       else if (e.key === "Enter" && cur && cur.id === "text") {
         if (!e.repeat) { toggleText(); exitBar(); }
       }
-      else if (e.key === "Enter" && cur && cur.id === "pause") {
-        if (!e.repeat) {
-          var ep = eng();
-          try { if (ep && ep.toggleSlidePause) ep.toggleSlidePause(); } catch (errPause) {}
-          paintBar();
-        }
+      else if (e.key === "Enter" && cur && cur.id === "settings") {
+        if (!e.repeat) { exitBar(); openPanel(); }
       }
       else if (e.key === "ArrowDown" || isBackKey(e)) { exitBar(); }
       else return;
@@ -992,8 +1130,18 @@
       return;
     }
     mode = "read";
-    if ((e.key === "ArrowUp" || e.key === "ArrowDown") && sheetOpenNow() && sheetScroll(e.key === "ArrowDown" ? 1 : -1)) { e.preventDefault(); e.stopPropagation(); return; }
-    if (isBackKey(e) && sheetOpenNow()) { closeSheetTv(); e.preventDefault(); e.stopPropagation(); return; }
+    if (sheetOpenNow()) {
+      /* Sheet open: Up/Down scroll the sheet text ONLY; Down never opens strip/grid and never turns the page behind the sheet. */
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        sheetScroll(e.key === "ArrowDown" ? 1 : -1);
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (isBackKey(e)) { closeSheetTv(); e.preventDefault(); e.stopPropagation(); return; }
+      if (e.key === "Enter" && !e.repeat && toggleText()) { e.preventDefault(); e.stopPropagation(); return; }
+      return;
+    }
     /* Select is the Text button: one press raises this spread's sheet, the same press drops it. */
     if (e.key === "Enter" && !e.repeat && toggleText()) { e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === "ArrowUp") { enterBar(); e.preventDefault(); e.stopPropagation(); return; }
@@ -1018,13 +1166,19 @@
   document.addEventListener("keydown", onKey, true);
   document.addEventListener("keyup", onKeyUp, true);
   window.addEventListener("bookvizion-menu", function () {
-    if (document.body.classList.contains("shelf-open")) openPanel();
+    if (mode === "info") closeInfo();
+    if (mode === "bar") exitBar();
+    if (mode === "rail") closeRail();
+    if (mode === "overview" || ovIsOpen()) closeOverviewTv();
+    openPanel();
   });
 
   function boot() {
     if (booted) return;
     booted = true;
     var e = eng();
+    /* Slideshow is removed: wipe any stored slideshow state from an earlier version so nothing auto-starts. */
+    try { localStorage.removeItem("fb-slideshow"); } catch (eSlide) {}
     if (!pref.guides) document.body.classList.remove("guides-on");
     else document.body.classList.add("guides-on");
     applyChrome();
@@ -1032,6 +1186,9 @@
     bumpHint();
     armShowcase();
     artFirst();
+    if (!document.body.classList.contains("shelf-open")) showReadHint();
+    /* Preload Noto Serif so the sheet measures against the book's own face. */
+    try { if (document.fonts && document.fonts.load) document.fonts.load('400 22px "Noto Serif"').then(snapTextFold, function () {}); } catch (eFont) {}
     /* A book always opens on the art. The shelf clears a sheet that was up; opening the book does not bring it back. */
     if (window.MutationObserver) {
       var wasShelf = document.body.classList.contains("shelf-open");
@@ -1043,27 +1200,32 @@
         artFirst();
         if (nowShelf) {
           if (mode === "bar") exitBar();
+          hideReadHint();
           mode = "shelf";
         } else {
           if (mode === "bar") exitBar();
           mode = "read";
           dropPageFocus();
           setTimeout(dropPageFocus, 150);
+          showReadHint();
         }
         applyChrome();
       }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     }
-    /* Track how the sheet closed: by Jon (Text button, X, Back, swipe) it stays closed; taken down by the rail or overview it is remembered as wanted. */
+    /* Track how the sheet closed: by Jon (Text button, Back) it stays closed; taken down by the rail or overview it is remembered as wanted. */
     var tsEl = document.getElementById("textSheet"), tsBody = document.getElementById("textBody"), tsWasOpen = false;
     if (tsEl && window.MutationObserver) {
       new MutationObserver(function () {
         var open = tsEl.classList.contains("open");
+        root.classList.toggle("tv-sheet-open", open);
         if (open === tsWasOpen) return;
         tsWasOpen = open;
         if (open) {
           sheetWant = true;
+          hideReadHint();
           snapTextFold();
           if (window.requestAnimationFrame) requestAnimationFrame(snapTextFold);
+          setTimeout(snapTextFold, 120);
           return;
         }
         tsEl.style.bottom = "";
@@ -1077,6 +1239,7 @@
       tsBody.scrollTop = 0;
       snapTextFold();
       if (window.requestAnimationFrame) requestAnimationFrame(snapTextFold);
+      setTimeout(snapTextFold, 120);
     }).observe(tsBody, { childList: true });
     /* html[data-bv-book] names the open book, so tv.css can treat a book whose page art carries its own gutter bleed (Santa) differently. */
     function syncBookAttr() {
@@ -1092,6 +1255,9 @@
     }
   }
   window.addEventListener("resize", function () { snapTextFold(); });
+  if (window.visualViewport && window.visualViewport.addEventListener) {
+    window.visualViewport.addEventListener("resize", function () { snapTextFold(); });
+  }
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { snapTextFold(); });
   if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(function () { snapTextFold(); });
   window.addEventListener("bv-engine-ready", boot);

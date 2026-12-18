@@ -176,14 +176,15 @@ html.bv-tv body.shelf-open:not(.tv-hide-shelf-hint) #tvHintShelf { display: bloc
 html.bv-tv #tvHintPanel { display: none; }
 html.bv-tv.tv-panel #tvHintPanel { display: block; z-index: 80; }
 html.bv-tv.tv-panel #tvHintShelf { display: none !important; }
-/* Reader hint stays put (the shelf hint dims). It sits above the text sheet so the fold does not cover it. */
+/* Reader hint fades after ~4s idle (shown on book open and bar raise) and NEVER renders while the text sheet is open. */
 html.bv-tv #tvHintRead { display: none; z-index: 45; }
-html.bv-tv.tv-reading:not(.tv-panel):not(.tv-rail):not(.tv-ov) #tvHintRead { display: block; }
+html.bv-tv.tv-reading:not(.tv-panel):not(.tv-rail):not(.tv-ov):not(.tv-sheet-open) #tvHintRead { display: block; }
 html.bv-tv.tv-rail #tvHintRead,
 html.bv-tv.tv-ov #tvHintRead,
-html.bv-tv.tv-panel #tvHintRead { display: none !important; }
+html.bv-tv.tv-panel #tvHintRead,
+html.bv-tv.tv-sheet-open #tvHintRead { display: none !important; }
 
-/* Reader control bar. Text is first. Pause is the slideshow pause. Hidden until Up moves focus here. */
+/* Reader control bar: Shelf · Text · Settings. Up from the book lands on Text. */
 html.bv-tv #tvReadBar {
   display: none;
   position: fixed;
@@ -320,27 +321,56 @@ html.bv-tv.tv-reading:not(.tv-chrome) #banner,
 html.bv-tv.tv-reading:not(.tv-chrome) #pagesTab,
 html.bv-tv.tv-reading:not(.tv-chrome) #quickBtn { opacity: 0; pointer-events: none; }
 
-/* Page rail */
+/* Page rail (thumbnail strip). Down moves focus within the strip to "View All Spreads"; only explicit Select opens the grid. */
 html.bv-tv #sheet.open {
   position: fixed;
   inset: 0;
   z-index: 60;
   display: flex;
+  flex-direction: column;
+  justify-content: center;
   align-items: center;
+  gap: 20px;
   background: rgba(10, 8, 6, 0.94);
 }
 html.bv-tv #sheet.open #sheetBar,
-html.bv-tv #sheet.open #ovDoorRow,
 html.bv-tv #sheet.open #marksBar,
 html.bv-tv #sheet.open #stripActions,
 html.bv-tv #sheet.open .sheetHandle { display: none !important; }
 html.bv-tv #sheet.open #strip {
+  order: 1;
   display: flex;
   gap: 18px;
   overflow-x: auto;
   width: 100%;
-  padding: 48px var(--tv-safe-x);
+  box-sizing: border-box;
+  padding: 24px var(--tv-safe-x);
   align-items: center;
+}
+html.bv-tv #sheet.open #ovDoorRow {
+  order: 2;
+  display: flex !important;
+  justify-content: center;
+  padding: 0 var(--tv-safe-x);
+}
+html.bv-tv #sheet.open #ovOpenBtn {
+  width: auto;
+  min-height: 48px;
+  min-width: 240px;
+  padding: 0 26px;
+  border-radius: 10px;
+  border: 2px solid rgba(232, 179, 75, 0.55);
+  background: rgba(16, 14, 12, 0.92);
+  color: #f4f1ea;
+  font: 700 18px/1 Verdana, sans-serif;
+  letter-spacing: 0.04em;
+  box-shadow: none;
+}
+html.bv-tv #sheet.open #ovOpenBtn.tv-focus {
+  background: var(--tv-gold);
+  border-color: var(--tv-gold);
+  color: var(--tv-ink);
+  box-shadow: 0 0 0 3px #1a1612, 0 0 0 7px var(--tv-gold), 0 0 16px rgba(232, 179, 75, 0.55);
 }
 html.bv-tv #sheet.open .tcard { flex: 0 0 auto; filter: brightness(0.85); }
 html.bv-tv #sheet.open .tcard.tv-focus {
@@ -398,9 +428,16 @@ html.bv-tv .tv-panel-kicker {
   letter-spacing: 0.22em;
   color: rgba(244, 241, 234, 0.72);
 }
+html.bv-tv .tv-panel-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0 12px;
+}
 html.bv-tv .tv-back {
-  align-self: flex-start;
-  margin: 12px 0 14px;
+  margin: 0;
 }
 html.bv-tv .tv-btn {
   min-height: 46px;
@@ -542,12 +579,40 @@ html.bv-tv #textSheet .tblockText,
 html.bv-tv .artOv .artText { font-family: "Noto Serif", Georgia, "Times New Roman", serif !important; }
 html.bv-tv #textSheet .tblockText { font-size: 22px; line-height: 1.5; }
 html.bv-tv #textSheet .tblockHead { font-size: 13px; letter-spacing: 0.14em; margin-bottom: 6px; }
+html.bv-tv[data-tv-tsize="small"] #textSheet .tblockText { font-size: 18px; }
 html.bv-tv[data-tv-tsize="large"] #textSheet .tblockText { font-size: 28px; }
 html.bv-tv[data-tv-tsize="xl"] #textSheet .tblockText { font-size: 34px; }
-/* 62vh leaves the spread visible above the sheet at every text size. tv.js then pulls #textBody up to the reader hint and to a line boundary, so the fold never cuts a glyph and the hint does not sit on a line. Overflow on #textBody stays the engine's overflow-y:auto. */
-/* Park the sheet on the body. Inside #viewer a transformed ancestor makes position:fixed stick to a box that hangs below the picture, and the fold cuts a line off the screen. */
-html.bv-tv #textSheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-height: 62vh; }
-html.bv-tv #textSheet #textBody { padding: 12px 64px 22px; gap: 28px; min-height: 0; }
+/* Park #textSheet on document.body, sized and positioned against the painted viewport by tv.js.
+   Bottom breathing room lives on #textSheet (padding-bottom: 18px), NOT #textBody (padding-bottom: 0),
+   so overflow-y:auto on #textBody clips cleanly at the exact snapped line boundary with no bleed into bottom padding.
+   No unreachable controls in the sheet (hide X / actions / touch drag handle). */
+html.bv-tv #textSheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  z-index: 40;
+  box-sizing: border-box;
+  max-height: 62vh;
+  padding-bottom: 18px;
+  transition: none;
+}
+html.bv-tv #textSheet.open {
+  transform: none;
+  visibility: visible;
+  transition: none;
+}
+html.bv-tv #textSheet .sheetHandle,
+html.bv-tv #textClose,
+html.bv-tv #textActions { display: none !important; }
+html.bv-tv #textSheet #textBody {
+  box-sizing: border-box;
+  padding: 12px 64px 0;
+  gap: 28px;
+  min-height: 0;
+  overflow-y: auto;
+}
 
 /* View All Spreads on the remote: a gold ring on the focused card, hints at the foot, the touch-only controls kept out of the way. */
 html.bv-tv #tvHintRail, html.bv-tv #tvHintOv { display: none; }

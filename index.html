@@ -21,7 +21,7 @@
   if (tv) document.documentElement.classList.add("bv-tv");
 })();
 </script>
-<link rel="stylesheet" href="tv.css?v=f0f9eff0">
+<link rel="stylesheet" href="tv.css?v=b3f57a1e">
 <script src="tv-pages.js?v=427916da"></script>
 <script>
 /* Boot view decision — made BEFORE first paint. The landing choice
@@ -4381,38 +4381,20 @@
     var slideSec = 0;
     var slideTimer = null;
     var slideTapPaused = false;
-    try {
-      var savedSlide = parseInt(localStorage.getItem("fb-slideshow"), 10);
-      if ([3, 5, 8, 12].indexOf(savedSlide) >= 0) slideSec = savedSlide;
-    } catch (err) {}
+    try { localStorage.removeItem("fb-slideshow"); } catch (err) {}
     function clearSlideTimer() { if (slideTimer) { clearTimeout(slideTimer); slideTimer = null; } }
-    function slideBlocked() {
-      return animating || !!drag || shelfIsOpen || !settingsPanel.hidden || !wizEl.hidden || sheet.classList.contains("open") || (typeof zoomIsOpen !== "undefined" && zoomIsOpen) || (typeof overviewIsOpen !== "undefined" && overviewIsOpen) || (typeof lightboxIsOpen !== "undefined" && lightboxIsOpen);
-    }
-    function scheduleSlide() {
-      clearSlideTimer();
-      if (!slideSec || slideTapPaused) return;
-      if (flipped >= HALF) { setSlideshow(0); return; }
-      slideTimer = setTimeout(slideTick, slideSec * 1000);
-    }
-    function slideTick() {
-      slideTimer = null;
-      if (!slideSec || slideTapPaused) return;
-      if (flipped >= HALF) { setSlideshow(0); return; }
-      if (slideBlocked()) { slideTimer = setTimeout(slideTick, 500); return; }
-      flipNext();
-    }
-    function setSlideshow(sec) {
-      slideSec = sec;
+    function scheduleSlide() { clearSlideTimer(); slideSec = 0; }
+    function setSlideshow() {
+      slideSec = 0;
       slideTapPaused = false;
+      clearSlideTimer();
       var sp = document.getElementById("slidePick");
-      if (sp) sp.value = String(sec);
-      try { localStorage.setItem("fb-slideshow", String(sec)); } catch (err) {}
-      if (sec) scheduleSlide(); else clearSlideTimer();
+      if (sp) sp.value = "0";
+      try { localStorage.removeItem("fb-slideshow"); } catch (err) {}
     }
     function manualNav() {
       slideTapPaused = false;
-      if (slideSec) scheduleSlide();
+      clearSlideTimer();
     }
     var slideNoteTimer = null;
     function showSlideNote(text) {
@@ -16320,18 +16302,6 @@
       openText: openTextPanel,
       closeText: closeTextPanel,
       setGuides: setGuides,
-      setSlideshow: setSlideshow,
-      slideSec: function () { return slideSec; },
-      /* The tap-on-the-book pause, as a remote button. Off when the slideshow is off. A page turn still resumes it (manualNav). */
-      toggleSlidePause: function () {
-        if (!slideSec) return "off";
-        if (slideTapPaused) { slideTapPaused = false; scheduleSlide(); return "running"; }
-        slideTapPaused = true;
-        clearSlideTimer();
-        showSlideNote("Slideshow paused — turn a page to resume it.");
-        return "paused";
-      },
-      slidePaused: function () { return !!(slideSec && slideTapPaused); },
       setShelfView: setShelfView,
       shelfView: function () { return shelfViewMode; },
       // TV remote hooks for the zoom dialog (magnifier): zoomStep cycles 1.5x steps then back to fit; zoomNudge pans while zoomed.
@@ -16535,5 +16505,5 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:ital,wght@0,400;0,700;1,400&family=Caveat:wght@500;700&family=Gaegu:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Quicksand:wght@500;700&display=swap">
-<script src="tv.js?v=0746fc4f"></script>
+<script src="tv.js?v=8469998f"></script>
 </body></html>
