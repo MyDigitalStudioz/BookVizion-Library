@@ -4231,6 +4231,10 @@
        cover; the stored places themselves are left untouched. */
     var rememberPlace = true;
     try { if (localStorage.getItem("fb-remember-place") === "0") rememberPlace = false; } catch (err) {}
+    /* True only after a book was opened while Remember was off, so the
+       cover on screen is not a place the reader chose. Turning Remember
+       back on must not write that cover over the stored place. */
+    var landedWhileOff = false;
     /* Round 2: the place key names the BOOK — "fb-place:book:<entry
        id>" — never its page count or title, so an insert, a remove or
        a retitle cannot orphan the saved place. The legacy count-keyed
@@ -4299,6 +4303,7 @@
     }
     function placeSave() {
       if (placeHold || !rememberPlace) return;
+      landedWhileOff = false;
       var pk = placeKey();
       if (!pk) return;
       lsSet(pk, String(flipped), true);
@@ -12795,8 +12800,9 @@
       rememberEl.addEventListener("change", function () {
         rememberPlace = rememberEl.checked;
         try { localStorage.setItem("fb-remember-place", rememberPlace ? "1" : "0"); } catch (err) {}
-        // Back ON: remembering resumes from the spread on screen now.
-        if (rememberPlace) placeSave();
+        // Back on keeps the stored place. A cover shown only because
+        // Remember was off is not written over it.
+        if (rememberPlace && !landedWhileOff) placeSave();
       });
     }
 
@@ -15939,6 +15945,7 @@
         if (!rememberPlace) {
           flipped = 0;
           focus = 0;
+          landedWhileOff = true;
           if (turnMode === "scroll") {
             scrollCurIdx = 0;
             if (typeof syncScrollState === "function") syncScrollState(0);
@@ -15946,6 +15953,9 @@
           }
           render();
           fit();
+        } else {
+          landedWhileOff = false;
+          restorePlace();
         }
         closeShelf();
         return;
@@ -16068,6 +16078,7 @@
       flipped = 0;
       focus = 0;
       placeHold = true;
+      landedWhileOff = !rememberPlace;
       closeShelf();
       restorePlace();
       fit();
@@ -16347,7 +16358,7 @@
         var rememberBox = document.getElementById("rememberPlace");
         if (rememberBox) rememberBox.checked = rememberPlace;
         try { localStorage.setItem("fb-remember-place", rememberPlace ? "1" : "0"); } catch (err) {}
-        if (rememberPlace) placeSave();
+        if (rememberPlace && !landedWhileOff) placeSave();
       },
       rememberOn: function () { return !!rememberPlace; },
       togglePages: function () { var tab = document.getElementById("pagesTab"); if (tab) tab.click(); },
