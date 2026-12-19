@@ -221,8 +221,6 @@
     var modes = [
       { id: "hardcover", label: "Hardcover" },
       { id: "magazine", label: "Magazine" },
-      { id: "swipe", label: "Swipe" },
-      { id: "scroll", label: "Scroll" },
       { id: "simple", label: "Simple" }
     ];
     var layouts = [{ id: "auto", label: "Auto" }, { id: "double", label: "Double" }];
@@ -236,7 +234,7 @@
       { group: "DISPLAY", id: "dim", label: "Backdrop dim", kind: "slider" },
       { group: "DISPLAY", id: "cover", label: "Cover size", kind: "cycle", options: sizes, get: function () { return e && e.coverSize ? e.coverSize() : "medium"; } },
       { group: "DISPLAY", id: "logo", label: "Show logo", kind: "toggle", get: function () { return pref.logo; } },
-      { group: "READING", id: "mode", label: "Reading mode", kind: "cycle", options: modes, get: function () { return e && e.readingMode ? e.readingMode() : "hardcover"; } },
+      { group: "READING", id: "mode", label: "Reading mode", kind: "cycle", options: modes, get: function () { var v = e && e.readingMode ? e.readingMode() : "hardcover"; return (v === "magazine" || v === "simple") ? v : "hardcover"; } },
       { group: "READING", id: "layout", label: "Page layout", kind: "cycle", options: layouts, get: function () { var v = e && e.layoutMode ? e.layoutMode() : "auto"; return v === "double" ? "double" : "auto"; } },
       { group: "READING", id: "tsize", label: "Text size", kind: "cycle", options: tsizes, get: function () { return pref.tsize; } },
       { group: "SOUND & SAFETY", id: "guides", label: "Safety guides", kind: "toggle", get: function () { return pref.guides; } },
@@ -407,6 +405,7 @@
     var onShelf = !!(document.body && document.body.classList.contains("shelf-open"));
     mode = onShelf ? "shelf" : "read";
     if (onShelf) {
+      onSettings = false;
       paintShelfFocus();
     } else {
       dropPageFocus();
