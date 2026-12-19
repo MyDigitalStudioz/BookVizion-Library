@@ -9,11 +9,11 @@ window.__BV_TV_PAGES = {
  },
  "text": {
   "helping-paws": [
-   "Front cover — A Place at the Table: Lois and Harlow at the Community Hope Shelter feast, JJ serving, Maria and Mia at the table. One of Jon's new cover pairs (November 22, 2026).",
+   "Harlow’s Helping Paws\nBy Lois Farrell",
    null,
    null,
-   "Copyright © 2026 Lois Farrell. All rights reserved. First illustrated edition, 2026. Book design by Jon Farrell.",
-   "Hi, I’m Harlow! You may remember me from my accidental journey — but that was only the beginning. Now Lois has retired, and the two of us have new places to go, new friends to help, and plenty of paws to lend. Every word of it is true. (Mostly.) Come on — I’ll show you.",
+   "Copyright © 2026 Lois Farrell.\nAll rights reserved.\n\nNo part of this book may be reproduced or transmitted in any form or by any means, electronic or mechanical, including photocopying, recording, or by any information storage and retrieval system, without permission in writing from the publisher or author.\n\nFirst illustrated edition, 2026.\nBook design by Jon Farrell.\nwww.jon-beatz.com",
+   "Harlow’s Helping Paws\nWritten by Lois Farrell\n\nHello — Harlow here! You might remember me from my accidental journey a while ago — but that was only the beginning. Now that Lois has lots of free time, we have found new places to go and new friends to meet. Come along with us and share in our new adventures, where we discovered that helping others was paws-itively delightful!\n\nHarlow",
    "Hello, friends! You may remember Lois and me, Harlow, from our first adventure, Harlow’s Accidental Journey. After that crazy day, I’m pleased to say we are still living happily in sunny California. In June 2025, Lois retired after working for 50 years.",
    "» At first, she enjoyed being home all day with me, giving me lots of cuddles and treats, but before long, she started to get restless. She still had plenty of pep in her step and wanted to find a way to help her community. Would she choose to help animals, humans, or maybe both?",
    "Lois started volunteering at The Snuggle Inn animal shelter, and everyone there was excited to have her help. I did a little merry purr when they said I could tag along, too.",
@@ -44,16 +44,16 @@ window.__BV_TV_PAGES = {
    "» “What do you think of my new fuzzy pajamas?” asked Tony, a boy I had met when we first got here. I blinked slowly and gave him a big, approving purr — the “they look terrific!” look only a cat can give. As Tony hopped into his bed, I coiled up beside him and nuzzled close until he drifted off to dreamland.",
    "Lois came in and found me snoozing right next to Tony, and she whispered that it was time for us to return home. As soon as we walked inside, we both flopped right onto the couch. “We’ve had two fantastic days, haven’t we, Harlow?” Lois asked. “We sure did!” I answered with a big yawn.",
    "» I wondered when we would go back to help again, though I had a sneaky feeling Lois already had more interesting ideas. After a quick dinner, we went to bed. As I started to fall asleep, I wondered where would we go next. I hear there’s a big amusement park not far from here where kitties come out and play at night. Wouldn’t it be fun to go and visit them?!",
-   "A Note from the Author — placeholder: Lois’s note to her readers will be set here when the book is designed.",
+   "A Note from the Author\n\nMy hope is that Harlow and I have helped readers of all ages see that joy, love, and happiness are possible in every place and in any situation. Just as we talked about “paying it forward” at the end of Harlow’s Accidental Journey, that is the message I hope stays with you here—because kindness, compassion and empathy always reward us in return.\n\nWriting this book was a true pleasure, yet it would be nothing more than words on a blank page without the remarkable imagination and creativity of my son, Jon. His gift for animation brought energy and vibrancy to every character, transforming this story into something truly magical.\n\nThank you!\nWith all my love and appreciation.\nLois Farrell",
    null,
    null,
    null,
-   "Back cover — There's always room for kindness: Tony, in his star-and-moon pajamas and pom-pom beanie, giving Harlow a chin scratch — the story's closing beat."
+   "Every Paw Deserves a Home."
   ],
   "marmalade": [
+   "Marmalade\nThe Hero\nby Kerrie Mills",
    null,
-   null,
-   "Marmalade — The Hero\nUnlike many of the animals we rescued, Marmalade was born on our small farm in Easton, Connecticut. He grew up charming us with his curiosity and antics. We named him Marmalade not only for his bright orange coat, but also because his personality was as sweet as jam.\nCome along with me and discover why Marmalade became our superhero.\nKerrie Mills",
+   "Marmalade – The Hero\n\nMany of us have read about, or even witnessed, dogs who acted with extraordinary bravery in a crisis. Some were trained to be heroes; others seemed to rely on instinct alone and saved lives without hesitation. This is the story of a very special cat who became a hero.\n\nMy husband, Grover, our son, Geoffrey, and I live on a small farm in Connecticut, where we share our lives with horses, a cow, chickens, and an assortment of cats and dogs. We have also taken in animals that needed a home, including former racetrack greyhounds, a goat, a crippled pony, and feral cats. Marmalade was born on the farm and lived a safe, quiet life, befriending all our animals and every visitor. This is the story of how he became a hero, not once but twice.\n\nKerrie Mills",
    null,
    "Marmalade is orange, like a tiger, like a pumpkin.\nHe is cool, he is charming, but he’s still a country bumpkin.\nYou can find him in the window, in the garden, or the stable.\nHe’s quite happy, even comfy, under chairs or on the table.",
    null,
@@ -84,9 +84,9 @@ window.__BV_TV_PAGES = {
    "Marmalade’s still special, not because he’s bold and brazen,\nBut when Misses disappeared, he took over his son’s raisin’.\nHe washed him, he nuzzled him, he slept with him at night.\nTo see him act the mother cat was really quite a sight.",
    null,
    "As you can see, a daddy cat is not just a macho man,\nOur Hero is a guardian, and we’re all his biggest fan,\nMarmalade is orange, he is playful and he’s bright.\nBut most of all he’s Friday’s Pop, and our great delight!",
-   "A Note from the Author\nRescuing not just one kitten in distress but a second one months later, inspired me to write this poem about the experience. Marmalade — The Hero went on to win a “Why My Pet Is Special” contest sponsored by a local toy shop.\nThanks to illustrations by my sister, Lois Farrell, and her son, Jon Joseph, that poem has now been turned into a delightful book that preserves Marmalade’s legacy.\nKerrie Mills",
+   "A Note from the Author\n\nWhile most of our animals came to us as rescues, Marmalade has been part of our small Connecticut farm since the day he was born. He grew up charming us with his antics and curiosity. His name came not only from his bright orange coat but also from his personality, which was sweet as jam. Rescuing not just one kitten in distress but two deserved special attention, so I put pen to paper. My little poem won a contest on “why my pet is special.”\n\nI especially thank my sister, Lois Farrell, and her son, Jon Joseph, for their creativity and talents in designing this book. Their charming portrayals bring characters to life and draw the reader into the story’s world.\n\nKerrie Mills",
    null,
-   null
+   "Marmalade is a lover, not a fighter — until the night of the storm. The little grey cat he rescued became family, and her son Friday became his whole world. “But most of all he’s Friday’s Pop, and our great delight!”"
   ],
   "harlows-accidental-journey": [
    null,

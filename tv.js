@@ -85,19 +85,9 @@
   lockup.querySelector(".tv-name").appendChild(settingsBtn);
   var caption = el("p", "");
   caption.id = "tvCaption";
-  var hintShelf = el("p", "tv-hint");
-  hintShelf.id = "tvHintShelf";
-  hintShelf.textContent = "Arrows choose  \u00b7  Select open  \u00b7  Menu settings";
   var hintPanel = el("p", "tv-hint");
   hintPanel.id = "tvHintPanel";
   hintPanel.textContent = "Up/Down choose  \u00b7  Left/Right change  \u00b7  Back close";
-
-  var hintRail = el("p", "tv-hint");
-  hintRail.id = "tvHintRail";
-  hintRail.textContent = "Left/Right choose  \u00b7  Down All Spreads  \u00b7  Select open  \u00b7  Back return";
-  var hintOv = el("p", "tv-hint");
-  hintOv.id = "tvHintOv";
-  hintOv.textContent = "Arrows choose  \u00b7  Select jump to that spread  \u00b7  Back return to your page";
   /* Icons only. Same glyphs as the shelf, text, and settings controls. No labels, no tooltips. */
   var readTab = el("div", "");
   readTab.id = "tvReadTab";
@@ -133,10 +123,7 @@
 
   document.body.appendChild(lockup);
   document.body.appendChild(caption);
-  document.body.appendChild(hintShelf);
   document.body.appendChild(hintPanel);
-  document.body.appendChild(hintRail);
-  document.body.appendChild(hintOv);
   document.body.appendChild(readTab);
   document.body.appendChild(readBar);
   document.body.appendChild(panel);
@@ -160,11 +147,9 @@
   }
 
   function bumpHint() {
-    hintShelf.classList.remove("tv-hint-dim");
     hintPanel.classList.remove("tv-hint-dim");
     if (hintTimer) clearTimeout(hintTimer);
     hintTimer = setTimeout(function () {
-      hintShelf.classList.add("tv-hint-dim");
       hintPanel.classList.add("tv-hint-dim");
     }, 5000);
   }
@@ -240,7 +225,7 @@
       { id: "scroll", label: "Scroll" },
       { id: "simple", label: "Simple" }
     ];
-    var layouts = [{ id: "auto", label: "Auto" }, { id: "single", label: "Single" }, { id: "double", label: "Double" }];
+    var layouts = [{ id: "auto", label: "Auto" }, { id: "double", label: "Double" }];
     var sizes = [{ id: "small", label: "Small" }, { id: "medium", label: "Medium" }, { id: "large", label: "Large" }];
     var tsizes = [{ id: "small", label: "Small" }, { id: "medium", label: "Medium" }, { id: "large", label: "Large" }, { id: "xl", label: "Extra large" }];
     var shows = [{ id: "0", label: "Off" }, { id: "2", label: "2 min" }, { id: "5", label: "5 min" }, { id: "10", label: "10 min" }];
@@ -252,7 +237,7 @@
       { group: "DISPLAY", id: "cover", label: "Cover size", kind: "cycle", options: sizes, get: function () { return e && e.coverSize ? e.coverSize() : "medium"; } },
       { group: "DISPLAY", id: "logo", label: "Show logo", kind: "toggle", get: function () { return pref.logo; } },
       { group: "READING", id: "mode", label: "Reading mode", kind: "cycle", options: modes, get: function () { return e && e.readingMode ? e.readingMode() : "hardcover"; } },
-      { group: "READING", id: "layout", label: "Page layout", kind: "cycle", options: layouts, get: function () { return e && e.layoutMode ? e.layoutMode() : "auto"; } },
+      { group: "READING", id: "layout", label: "Page layout", kind: "cycle", options: layouts, get: function () { var v = e && e.layoutMode ? e.layoutMode() : "auto"; return v === "double" ? "double" : "auto"; } },
       { group: "READING", id: "tsize", label: "Text size", kind: "cycle", options: tsizes, get: function () { return pref.tsize; } },
       { group: "SOUND & SAFETY", id: "guides", label: "Safety guides", kind: "toggle", get: function () { return pref.guides; } },
       { group: "SOUND & SAFETY", id: "sound", label: "Sound", kind: "toggle", get: function () { return e && e.soundOn ? e.soundOn() : false; } },

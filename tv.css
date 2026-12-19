@@ -171,11 +171,8 @@ html.bv-tv .tv-hint {
   transition: opacity 0.6s ease;
 }
 html.bv-tv .tv-hint.tv-hint-dim { opacity: 0; }
-html.bv-tv #tvHintShelf { display: none; }
-html.bv-tv body.shelf-open:not(.tv-hide-shelf-hint) #tvHintShelf { display: block; }
 html.bv-tv #tvHintPanel { display: none; }
 html.bv-tv.tv-panel #tvHintPanel { display: block; z-index: 80; }
-html.bv-tv.tv-panel #tvHintShelf { display: none !important; }
 
 /* Reader tab. Three glyphs, no words. Centered in the dark band above the page
    (the banner, where the title and page count live) — never on the art.
@@ -679,10 +676,7 @@ html.bv-tv #textSheet #textBody {
   overflow-y: auto;
 }
 
-/* View All Spreads on the remote: a gold ring on the focused card, hints at the foot, the touch-only controls kept out of the way. */
-html.bv-tv #tvHintRail, html.bv-tv #tvHintOv { display: none; }
-html.bv-tv.tv-rail body:has(#sheet.open) #tvHintRail { display: block; z-index: 70; }
-html.bv-tv.tv-ov body:has(#overviewView:not([hidden])) #tvHintOv { display: block; z-index: 70; }
+/* View All Spreads on the remote: a gold ring on the focused card, the touch-only controls kept out of the way. */
 html.bv-tv #overviewView { z-index: 65; }
 html.bv-tv #overviewView .ovCard {
   opacity: 0.86;
@@ -701,7 +695,7 @@ html.bv-tv #overviewView .ovStar,
 html.bv-tv #overviewView #ovGear,
 html.bv-tv #overviewView #ovIntro { display: none !important; }
 /* The overview is a thumbnail wall on the TV: three across, label above the art, nothing that needs a finger. */
-html.bv-tv #overviewView #ovScroll { padding: 22px var(--tv-safe-x) 70px; scroll-behavior: auto; }
+html.bv-tv #overviewView #ovScroll { padding: 22px var(--tv-safe-x) var(--tv-safe-y); scroll-behavior: auto; }
 html.bv-tv #overviewView #ovCards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -716,8 +710,6 @@ html.bv-tv #overviewView .ovVer,
 html.bv-tv #overviewView .ovText,
 html.bv-tv #overviewView .ovPin { display: none !important; }
 html.bv-tv #overviewView .ovCard.here .ovLabel::after { content: "  \00b7  you are here"; color: var(--tv-gold); font-weight: 500; }
-html.bv-tv #tvHintOv { bottom: 0; padding: 12px var(--tv-safe-x) var(--tv-safe-y); background: rgba(16, 14, 12, 0.96); border-top: 1px solid rgba(232, 179, 75, 0.35); }
-html.bv-tv #overviewView #ovScroll { padding-bottom: 96px; }
 /* The 3D shelf prints the title big under the plank itself; the small caption would sit on top of the cover art. */
 html.bv-tv:has(#shelf.shelf-3d) #tvCaption { display: none; }
 
