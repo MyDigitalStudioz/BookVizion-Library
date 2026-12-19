@@ -9,15 +9,20 @@
 <link rel="icon" type="image/png" href="images/favicon.png">
 <link rel="apple-touch-icon" href="images/favicon.png"><title>Harlow’s Accidental Journey — 3D-Flip-BookVizon-v9</title>
 <script>
-/* TV flag. ?tv=1 forces it, ?tv=0 forces it off. A television
-   user agent or window.BookVizionTV (the wrapper) turns it on.
-   The class is the only gate. Mouse users never get it. */
+/* TV flag. ?tv=1 forces it, ?tv=0 forces it off. The BookVizion TV
+   app is the surest signal: it injects window.BookVizionAndroid
+   before the page loads, on every device (a Google TV / Onn box has
+   no television word in its WebView user agent, so the UA test alone
+   missed it). window.BookVizionTV or a television user agent also
+   turn it on. The class is the only gate. Mouse users never get it. */
 (function () {
   var q = location.search || "";
   var off = /(?:\?|&)tv=0(?:&|$)/.test(q);
   var on = /(?:\?|&)tv=1(?:&|$)/.test(q);
   var ua = navigator.userAgent || "";
-  var tv = !off && (on || window.BookVizionTV === true || /AFT|AmazonWebAppPlatform|BRAVIA|SmartTV|GoogleTV|Android TV|Fire TV/i.test(ua));
+  var app = false;
+  try { app = typeof window.BookVizionAndroid === "object" && window.BookVizionAndroid !== null; } catch (err) {}
+  var tv = !off && (on || app || window.BookVizionTV === true || /AFT|AmazonWebAppPlatform|BRAVIA|SmartTV|GoogleTV|Android TV|Fire TV/i.test(ua));
   if (tv) document.documentElement.classList.add("bv-tv");
 })();
 </script>
