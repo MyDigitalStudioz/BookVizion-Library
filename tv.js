@@ -168,25 +168,22 @@
       hintPanel.classList.add("tv-hint-dim");
     }, 5000);
   }
-  /* Sit the icon tab on the visible page art's top edge. The open art — cover or
-     spread — is centered in the stage, including while a turn glides. The book's
-     own box is the wrong center (a cover lives in one half of it). Visual only. */
+  /* Sit the icon tab in the dark band above the page — the banner, where the
+     book title and "Page X of N" render — centered in that band. The page art
+     lives in the stage below the banner in both layouts, so the tab is anchored
+     to the band and never to the art. Visual only. */
   function placeReadTab() {
-    var stage = document.getElementById("stage");
-    if (!stage) return;
-    var top = null;
-    var ids = ["baseL", "baseR"];
-    for (var i = 0; i < ids.length; i++) {
-      var n = document.getElementById(ids[i]);
-      if (!n || n.style.display === "none") continue;
-      var rect = n.getBoundingClientRect();
-      if (rect.width < 20 || rect.height < 20) continue;
-      if (top === null || rect.top < top) top = rect.top;
-    }
-    if (top === null) return;
-    var sr = stage.getBoundingClientRect();
-    readTab.style.left = Math.round(sr.left + sr.width / 2) + "px";
-    readTab.style.top = Math.round(top) + "px";
+    var banner = document.getElementById("banner");
+    if (!banner) return;
+    var br = banner.getBoundingClientRect();
+    if (br.width < 20 || br.height < 8) return;
+    var tabH = readTab.offsetHeight || 34;
+    var mid = br.top + br.height / 2;
+    var minMid = br.top + tabH / 2;
+    var maxMid = br.bottom - tabH / 2;
+    if (maxMid >= minMid) mid = Math.max(minMid, Math.min(maxMid, mid));
+    readTab.style.left = Math.round(br.left + br.width / 2) + "px";
+    readTab.style.top = Math.round(mid) + "px";
   }
 
   function is3d() { var e = eng(); return !!(e && e.shelfView && e.shelfView() === "3d"); }
@@ -259,7 +256,6 @@
       { group: "READING", id: "tsize", label: "Text size", kind: "cycle", options: tsizes, get: function () { return pref.tsize; } },
       { group: "SOUND & SAFETY", id: "guides", label: "Safety guides", kind: "toggle", get: function () { return pref.guides; } },
       { group: "SOUND & SAFETY", id: "sound", label: "Sound", kind: "toggle", get: function () { return e && e.soundOn ? e.soundOn() : false; } },
-      { group: "APP", id: "simple", label: "Simple shelf", kind: "toggle", get: function () { return e && e.readingMode && e.readingMode() === "simple"; } },
       { group: "APP", id: "showcase", label: "Showcase when idle", kind: "cycle", options: shows, get: function () { return pref.showcase; } },
       { group: "APP", id: "remember", label: "Remember my place", kind: "toggle", get: function () { return e && e.rememberOn ? e.rememberOn() : true; } }
     ];
@@ -310,7 +306,6 @@
         document.body.classList.toggle("guides-on", next);
       }
       else if (row.id === "sound") e.setSound(next);
-      else if (row.id === "simple") e.setReadingMode(next ? "simple" : "hardcover");
       else if (row.id === "remember") e.setRemember(next);
       applyChrome();
       return;
@@ -334,7 +329,23 @@
   function renderList() {
     panel.innerHTML = "";
     var head = el("div", "tv-panel-head");
-    head.innerHTML = '<span class="tv-icon"><img src="' + APP_ICON + '" alt=""></span><div><div class="tv-panel-name">BookVizion</div><div class="tv-panel-kicker">SETTINGS</div></div>';
+    var icon = el("span", "tv-icon");
+    icon.innerHTML = '<img src="' + APP_ICON + '" alt="">';
+    var titles = el("div", "tv-panel-titles");
+    var titleLine = el("div", "tv-panel-titleline");
+    titleLine.appendChild(el("div", "tv-panel-name", "BookVizion"));
+    var onExit = panelView !== "picks" && panelIndex < 0 && headerCol === 1;
+    var exitBtn = el("button", "tv-x" + (onExit ? " tv-focus" : ""));
+    exitBtn.type = "button";
+    exitBtn.id = "tvPanelExit";
+    exitBtn.setAttribute("aria-label", "Exit app");
+    exitBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    exitBtn.addEventListener("click", function () { openExit(); });
+    titleLine.appendChild(exitBtn);
+    titles.appendChild(titleLine);
+    titles.appendChild(el("div", "tv-panel-kicker", "SETTINGS"));
+    head.appendChild(icon);
+    head.appendChild(titles);
     panel.appendChild(head);
     var inBook = !document.body.classList.contains("shelf-open");
     var actions = el("div", "tv-panel-actions");
@@ -342,12 +353,7 @@
     back.type = "button";
     back.id = "tvPanelBack";
     back.addEventListener("click", function () { closePanel(); });
-    var exitBtn = el("button", "tv-btn quiet" + (panelView !== "picks" && panelIndex < 0 && headerCol === 1 ? " tv-focus" : ""), "Exit app");
-    exitBtn.type = "button";
-    exitBtn.id = "tvPanelExit";
-    exitBtn.addEventListener("click", function () { openExit(); });
     actions.appendChild(back);
-    actions.appendChild(exitBtn);
     panel.appendChild(actions);
     var scroll = el("div", "tv-scroll");
     var rows = rowDefs();
@@ -364,7 +370,6 @@
         picks.appendChild(b);
       });
       scroll.appendChild(picks);
-      panel.appendChild(scroll);
     } else {
       rows.forEach(function (row, i) {
         if (row.group !== group) {
@@ -391,14 +396,14 @@
         scroll.appendChild(line);
         focusables.push(line);
       });
-      panel.appendChild(scroll);
     }
-    var foot = el("div", "tv-foot");
     var ver = appVersion();
-    foot.appendChild(el("p", "tv-about", ver ? ("About \u2014 BookVizion TV " + ver) : "About \u2014 BookVizion TV"));
-    panel.appendChild(foot);
+    var about = el("p", "tv-about", ver ? ("About \u2014 BookVizion TV " + ver) : "About \u2014 BookVizion TV");
+    scroll.appendChild(about);
+    panel.appendChild(scroll);
     var target = panelView === "picks" ? panel.querySelectorAll(".tv-pick")[pickIndex] : (panelIndex < 0 ? null : scroll.querySelector(".tv-row.tv-focus"));
-    if (target && target.scrollIntoView) target.scrollIntoView({ block: "nearest" });
+    if (panelView !== "picks" && panelIndex === rows.length - 1 && about.scrollIntoView) about.scrollIntoView({ block: "end" });
+    else if (target && target.scrollIntoView) target.scrollIntoView({ block: "nearest" });
     panel._focusables = focusables;
     panel._rows = rows;
   }
@@ -980,8 +985,11 @@
       if (panelIndex < 0) {
         if (e.key === "ArrowLeft") { headerCol = 0; }
         else if (e.key === "ArrowRight") { headerCol = 1; }
-        else if (e.key === "ArrowDown") { panelIndex = 0; }
-        else if (e.key === "ArrowUp") { /* stay on fixed header bar */ }
+        else if (e.key === "ArrowDown") {
+          if (headerCol === 1) headerCol = 0;
+          else panelIndex = 0;
+        }
+        else if (e.key === "ArrowUp") { headerCol = 1; }
         else if (e.key === "Enter") {
           if (headerCol === 1) openExit();
           else closePanel();
